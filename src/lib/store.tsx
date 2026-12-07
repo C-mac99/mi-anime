@@ -91,7 +91,7 @@ const entryItem = (e: Entry): CollectionItem => ({
   provisional: e.status !== 'completado',
 });
 const charItem = (c: Character): CollectionItem => ({
-  id: c.id, scores: c.scores, plus: c.plus, name: c.name, sub: c.origin,
+  id: c.id, scores: c.scores, plus: c.plus, quickScore: c.quickScore, quickRank: c.quickRank, name: c.name, sub: c.origin,
   image: c.customImage || c.image, href: `/personaje/${c.id}`,
 });
 const listItem = (l: CustomList, i: ListItem): CollectionItem => ({

@@ -1,0 +1,58 @@
+import { describe, expect, it } from 'vitest';
+import type { CharacterCandidate } from './anilist';
+import { initialState } from './defaults';
+import { applyWaifuImport, pickCharacter, tierRule } from './importWaifus';
+
+const cand = (id: number, name: string, titles: string[], alt: string[] = []): CharacterCandidate =>
+  ({ id, name, alternatives: alt, image: 'https://img/' + id, media: titles.map((t) => ({ type: 'ANIME', titles: [t] })) });
+
+describe('tierRule', () => {
+  it('pasa los tiers anteriores a nota rápida (y Plus en diseño para los de diseño)', () => {
+    expect(tierRule('LA WAIFU')).toEqual({ quick: 10, plus: [] });
+    expect(tierRule('TOP 5').quick).toBe(9.8);
+    expect(tierRule('Top 60').quick).toBe(9.4);
+    expect(tierRule('S').quick).toBe(9.2);
+    expect(tierRule('A').quick).toBe(8.5);
+    expect(tierRule('Diseños GOD')).toEqual({ quick: 9.6, plus: ['diseno'] });
+    expect(tierRule('Sepa judas').quick).toBeUndefined();
+  });
+});
+
+describe('pickCharacter', () => {
+  it('elige al personaje cuya obra coincide, aunque no sea el primer resultado', () => {
+    const list = [cand(1, 'Mai Kawakami', ['Ijiranaide, Nagatoro-san']), cand(2, 'Mai Sakurajima', ['Seishun Buta Yarou wa Bunny Girl Senpai no Yume wo Minai'])];
+    expect(pickCharacter('Mai', 'AoButa', list)?.id).toBe(2);
+  });
+
+  it('acepta la obra escrita en inglés o con un nombre corto conocido', () => {
+    expect(pickCharacter('Yukino', 'Oregairu', [cand(5, 'Yukino Yukinoshita', ['Yahari Ore no Seishun Love Comedy wa Machigatteiru.'])])?.id).toBe(5);
+    expect(pickCharacter('Rin Tohsaka', 'Fate/stay night', [cand(7, 'Rin Toosaka', ['Fate/stay night: Unlimited Blade Works'], ['Rin Tohsaka'])])?.id).toBe(7);
+  });
+
+  it('si ninguna obra coincide, no adivina', () => {
+    expect(pickCharacter('Sakura', 'Cardcaptor Sakura', [cand(9, 'Sakura Haruno', ['Naruto'])])).toBeNull();
+  });
+});
+
+describe('applyWaifuImport', () => {
+  it('crea personajes con foto, obra, nota rápida, Plus y etiqueta del tier anterior', () => {
+    const rows: [string, string, string][] = [['Diseños GOD', 'Chizuru', 'Rent-a-Girlfriend'], ['Sepa judas', 'Pino', 'Ergo Proxy']];
+    const s = applyWaifuImport(initialState(), rows, [cand(3, 'Chizuru Mizuhara', ['Kanojo, Okarishimasu']), null], 5);
+    expect(s.characters).toHaveLength(2);
+    expect(s.characters[0]).toMatchObject({ name: 'Chizuru Mizuhara', anilistId: 3, image: 'https://img/3', origin: 'Rent-a-Girlfriend', originType: 'anime', quickScore: 9.6, plus: ['diseno'], tags: ['Lista anterior: Diseños GOD'] });
+    expect(s.characters[1]).toMatchObject({ name: 'Pino', origin: 'Ergo Proxy', quickScore: undefined, plus: [] });
+    expect(s.characters[1].image).toBeUndefined();
+  });
+
+  it('no duplica: reconoce las que ya existen por AniList o por nombre y obra', () => {
+    const st = initialState();
+    st.characters = [
+      { id: 'x', anilistId: 3, name: 'Chizuru Mizuhara', origin: 'Kanojo', originType: 'anime', scores: { diseno: 10 }, plus: [], addedAt: 1 },
+      { id: 'y', name: 'Zelda', origin: 'The Legend of Zelda', originType: 'juego', scores: {}, plus: [], addedAt: 1 },
+    ];
+    const rows: [string, string, string][] = [['A', 'Chizuru', 'Rent-a-Girlfriend'], ['B', 'zelda', 'the legend of zelda']];
+    const s = applyWaifuImport(st, rows, [cand(3, 'Chizuru Mizuhara', ['Kanojo, Okarishimasu']), null], 5);
+    expect(s.characters).toHaveLength(2);
+    expect(s.characters[0]).toMatchObject({ id: 'x', scores: { diseno: 10 }, quickScore: 8.5 });
+  });
+});

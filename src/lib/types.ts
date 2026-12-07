@@ -18,6 +18,8 @@ export interface Rateable {
   plus: string[];
   /** Nota rápida 1–10 (p. ej. la de MyAnimeList): cuenta solo si no hay criterios calificados. */
   quickScore?: number;
+  /** Posición en la lista de donde vino la nota rápida: desempata sin preguntar. */
+  quickRank?: number;
 }
 
 export type EntryKind = 'anime' | 'manga';
@@ -50,6 +52,8 @@ export interface Character extends Rateable {
   customImage?: string;
   origin: string;
   originType: OriginType;
+  /** Etiquetas libres, p. ej. el tier de una lista anterior. */
+  tags?: string[];
   partner?: string;
   addedAt: number;
 }

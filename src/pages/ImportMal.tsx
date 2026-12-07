@@ -6,6 +6,7 @@ import { readMalFile, type MalItem } from '../lib/mal';
 import { useStore } from '../lib/store';
 import { STATUS_LABEL } from '../lib/defaults';
 import { BackBar, Icon } from '../components/ui';
+import { WaifuListImport } from '../components/WaifuListImport';
 
 type Phase =
   | { k: 'idle' }
@@ -84,7 +85,7 @@ export default function ImportMal() {
 
   return (
     <div className="page sub">
-      <BackBar title="Importar de MyAnimeList" />
+      <BackBar title="Importar" />
 
       {phase.k === 'idle' && (
         <>
@@ -99,6 +100,8 @@ export default function ImportMal() {
             {error && <div className="note">{error}</div>}
             <button className="btn primary" onClick={pick}><Icon name="upload" size={18} />Elegir archivo</button>
           </div>
+          <h2 style={{ padding: '0 4px', marginTop: 8 }}>Waifus</h2>
+          <WaifuListImport />
         </>
       )}
 

@@ -16,7 +16,7 @@ interface Props {
 export function ScoreHero({ criteria, item, plusMult, rank, extra }: { criteria: Criterion[]; item: Rateable; plusMult: number; rank?: number; extra?: string }) {
   const free = computeScore(item, criteria, { over: true, plusMult });
   const normal = computeScore(item, criteria, { over: false, plusMult });
-  const part = (g: 'obj' | 'pers') => computeScore(item, criteria.filter((c) => c.group === g), { over: true, plusMult }).score;
+  const part = (g: 'obj' | 'pers') => computeScore({ ...item, quickScore: undefined }, criteria.filter((c) => c.group === g), { over: true, plusMult }).score;
   return (
     <div className="hero col" style={{ gap: 10 }}>
       <div className="row between">
@@ -40,9 +40,9 @@ export function ScoreHero({ criteria, item, plusMult, rank, extra }: { criteria:
         <span className="grow" style={{ fontSize: 11, background: 'rgba(255,255,255,0.08)', borderRadius: 10, padding: '7px 10px' }}><span className="muted">Personal </span><b>{fmt(part('pers'))}</b></span>
       </div>
       {free.quick && item.quickScore ? (
-        <span className="muted" style={{ fontSize: 12 }}>Nota rápida de MyAnimeList: {item.quickScore} → {fmt(free.score)}. Califica cualquier criterio para reemplazarla.</span>
+        <span className="muted" style={{ fontSize: 12 }}>Nota rápida: {item.quickScore} → {fmt(free.score)}. Califica cualquier criterio para reemplazarla.</span>
       ) : free.missing > 0 && <span className="muted" style={{ fontSize: 12 }}>Faltan {free.missing} criterio{free.missing > 1 ? 's' : ''} por calificar</span>}
-      {!free.quick && item.quickScore ? <span className="muted" style={{ fontSize: 12 }}>Tu nota en MyAnimeList era {item.quickScore}</span> : null}
+      {!free.quick && item.quickScore ? <span className="muted" style={{ fontSize: 12 }}>Tu nota rápida anterior era {item.quickScore}</span> : null}
       {extra && <span className="muted" style={{ fontSize: 12 }}>{extra}</span>}
     </div>
   );

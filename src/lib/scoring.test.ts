@@ -29,3 +29,24 @@ describe('nota rápida', () => {
     expect(r.quick).toBe(true);
   });
 });
+
+describe('empates con nota rápida', () => {
+  it('no piden desempate y respetan el orden original de la lista', async () => {
+    const { rankItems } = await import('./scoring');
+    const items = [
+      { id: 'b', scores: {}, plus: [], quickScore: 9.4, quickRank: 2 },
+      { id: 'a', scores: {}, plus: [], quickScore: 9.4, quickRank: 1 },
+      { id: 'c', scores: {}, plus: [], quickScore: 9.4 },
+    ];
+    const r = rankItems(items, crit, opts, 'waifu', {});
+    expect(r.ranked.map((x) => x.item.id)).toEqual(['a', 'b', 'c']);
+    expect(r.ties).toEqual([]);
+    expect(r.ranked.every((x) => !x.tied)).toBe(true);
+  });
+
+  it('un empate real entre calificaciones sí pide desempate', async () => {
+    const { rankItems } = await import('./scoring');
+    const items = [{ id: 'x', scores: { historia: 8 }, plus: [] }, { id: 'y', scores: { historia: 8 }, plus: [] }];
+    expect(rankItems(items, crit, opts, 'anime', {}).ties).toHaveLength(1);
+  });
+});

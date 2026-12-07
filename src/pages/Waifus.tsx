@@ -32,6 +32,17 @@ export default function Waifus() {
         </Link>
       )}
 
+      {!state.characters.some((c) => c.tags?.some((t) => t.startsWith('Lista anterior'))) && (
+        <Link to="/importar" className="card row" style={{ padding: '12px 14px', gap: 12 }}>
+          <span className="icon-btn acc" style={{ width: 36, height: 36 }}><Icon name="upload" size={16} /></span>
+          <div className="grow col" style={{ gap: 2 }}>
+            <span style={{ fontSize: 13, fontWeight: 700 }}>Cargar tu tier list anterior</span>
+            <span className="small muted">468 personajes listos para importar</span>
+          </div>
+          <Icon name="next" />
+        </Link>
+      )}
+
       {!state.characters.length && (
         <Empty title="Aún no tienes waifus">
           Búscalas en AniList o agrega personajes de cualquier lado (videojuegos, series, lo que sea).

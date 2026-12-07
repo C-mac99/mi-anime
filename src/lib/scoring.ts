@@ -67,6 +67,8 @@ export function rankItems<T extends Rateable>(
   }
   scored.sort((a, b) => {
     if (Math.abs(a.score - b.score) > EPS) return b.score - a.score;
+    // Las notas rápidas empatadas no se preguntan: mantienen el orden de su lista de origen.
+    if (a.quick || b.quick) return (a.item.quickRank ?? Infinity) - (b.item.quickRank ?? Infinity) || Number(b.quick) - Number(a.quick);
     const w = prefs[prefKey(col, a.item.id, b.item.id)];
     if (w === a.item.id) return -1;
     if (w === b.item.id) return 1;
@@ -75,8 +77,9 @@ export function rankItems<T extends Rateable>(
   const ties: [T, T][] = [];
   const ranked = scored.map((s, i) => {
     const prev = scored[i - 1], next = scored[i + 1];
-    const tiedPrev = !!prev && Math.abs(prev.score - s.score) <= EPS;
-    const tiedNext = !!next && Math.abs(next.score - s.score) <= EPS;
+    const real = (x?: { quick: boolean }) => !!x && !x.quick && !s.quick;
+    const tiedPrev = real(prev) && Math.abs(prev.score - s.score) <= EPS;
+    const tiedNext = real(next) && Math.abs(next.score - s.score) <= EPS;
     if (tiedNext && !prefs[prefKey(col, s.item.id, next.item.id)]) ties.push([s.item, next.item]);
     return { item: s.item, score: s.score, pos: i + 1, tied: tiedPrev || tiedNext, quick: s.quick };
   });

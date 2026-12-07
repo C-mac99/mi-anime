@@ -72,7 +72,7 @@ export default function Settings() {
       <h2 style={{ padding: '0 4px', marginTop: 8 }}>Importar</h2>
       <Link to="/importar" className="card row" style={{ padding: 14, gap: 12 }}>
         <span className="icon-btn acc" style={{ width: 40, height: 40 }}><Icon name="upload" size={18} /></span>
-        <div className="grow col" style={{ gap: 2 }}><b style={{ fontSize: 14 }}>Importar de MyAnimeList</b><span className="small muted">Trae tu lista de anime y manga con tus notas</span></div>
+        <div className="grow col" style={{ gap: 2 }}><b style={{ fontSize: 14 }}>Importar</b><span className="small muted">Tu lista de MyAnimeList y tu tier list anterior de waifus</span></div>
         <Icon name="next" size={18} />
       </Link>
 

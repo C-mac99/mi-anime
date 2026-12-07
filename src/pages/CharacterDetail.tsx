@@ -33,6 +33,7 @@ export default function CharacterDetail() {
           <h1 style={{ margin: 0, fontSize: 21, fontWeight: 800, letterSpacing: '-0.02em', lineHeight: 1.2 }}>{ch.name}</h1>
           <span className="small muted">{[ch.origin, ORIGIN_LABEL[ch.originType]].filter(Boolean).join(' · ')}</span>
           {ch.partner && <span className="tag plain" style={{ alignSelf: 'flex-start' }}>Pareja: {ch.partner}</span>}
+          {ch.tags?.map((t) => <span key={t} className="tag plain" style={{ alignSelf: 'flex-start' }}>{t}</span>)}
           <span className="small muted">Toca la foto para cambiarla</span>
           {ch.customImage && <button className="link" style={{ alignSelf: 'flex-start', padding: 0 }} onClick={() => set({ customImage: undefined })}>{ch.image ? 'Usar foto de AniList' : 'Quitar foto'}</button>}
         </div>
