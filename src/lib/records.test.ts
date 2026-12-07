@@ -68,6 +68,17 @@ describe('applyRemote', () => {
   });
 });
 
+describe('applyRemote sin cambios reales', () => {
+  it('re-aplicar lo mismo que ya está sincronizado devuelve el mismo estado', () => {
+    const local = sample();
+    const pushed = asRemote(local, 10);
+    const meta = markPushed(empty(), pushed);
+    const res = applyRemote(local, meta, pushed.map((r, i) => ({ ...r, rev: i + 1 })));
+    expect(res.state).toBe(local);
+    expect(res.meta.cursor).toBe(pushed.length);
+  });
+});
+
 describe('localChanges', () => {
   it('un elemento quitado localmente viaja como borrado', () => {
     const local = sample();

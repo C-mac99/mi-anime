@@ -1,6 +1,7 @@
 import { HashRouter, NavLink, Route, Routes, useLocation } from 'react-router-dom';
 import { useEffect } from 'react';
 import { StoreProvider, useStore } from './lib/store';
+import { SyncProvider } from './lib/SyncProvider';
 import { Icon } from './components/ui';
 import Home from './pages/Home';
 import ListPage from './pages/ListPage';
@@ -69,9 +70,11 @@ function Shell() {
 export default function App() {
   return (
     <StoreProvider>
-      <HashRouter>
-        <Shell />
-      </HashRouter>
+      <SyncProvider>
+        <HashRouter>
+          <Shell />
+        </HashRouter>
+      </SyncProvider>
     </StoreProvider>
   );
 }

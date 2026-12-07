@@ -3,6 +3,7 @@ import { normalize, useStore } from '../lib/store';
 import { defaultAnimeCriteria, defaultMangaCriteria, defaultWaifuCriteria, initialState } from '../lib/defaults';
 import { BackBar, Icon, Seg, useToast } from '../components/ui';
 import { CriteriaEditor } from '../components/CriteriaEditor';
+import { AccountCard } from '../components/AccountCard';
 
 type Key = 'anime' | 'manga' | 'waifu';
 const DEFAULTS: Record<Key, () => ReturnType<typeof defaultAnimeCriteria>> = { anime: defaultAnimeCriteria, manga: defaultMangaCriteria, waifu: defaultWaifuCriteria };
@@ -44,6 +45,9 @@ export default function Settings() {
     <div className="page sub">
       <BackBar title="Ajustes" />
 
+      <h2 style={{ padding: '0 4px' }}>Cuenta</h2>
+      <AccountCard />
+
       <h2 style={{ padding: '0 4px' }}>Criterios y pesos</h2>
       <Seg value={key} onChange={setKey} options={[['anime', 'Anime'], ['manga', 'Manga'], ['waifu', 'Waifus']]} />
       <CriteriaEditor criteria={state.criteria[key]} onChange={(c) => update((s) => ({ ...s, criteria: { ...s.criteria, [key]: c } }))} />
@@ -62,7 +66,7 @@ export default function Settings() {
       </div>
 
       <h2 style={{ padding: '0 4px', marginTop: 8 }}>Respaldo</h2>
-      <p className="small muted" style={{ margin: '0 4px' }}>Tus datos se guardan solo en este dispositivo. Descarga un respaldo de vez en cuando, y úsalo para pasar tus datos a otro teléfono o computadora.</p>
+      <p className="small muted" style={{ margin: '0 4px' }}>Con la cuenta conectada tus datos viven en la nube. Igual puedes descargar un respaldo en archivo cuando quieras.</p>
       <div className="grid2">
         <button className="btn" onClick={exportBackup}><Icon name="download" size={18} />Descargar</button>
         <button className="btn" onClick={importBackup}><Icon name="upload" size={18} />Cargar</button>

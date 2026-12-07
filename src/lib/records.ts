@@ -103,6 +103,8 @@ export function applyRemote(s: AppState, meta: SyncMeta, remote: RemoteRecord[])
       if (localTs > r.ts) continue;
     }
     if (synced[k] && synced[k].ts > r.ts && !dirty) continue;
+    const remoteHash = r.deleted ? 'deleted' : hashData(r.data);
+    if (!dirty && remoteHash === localHash) { synced[k] = { h: remoteHash, ts: r.ts }; continue; }
     state = r.deleted ? removeRecord(state, r.kind, r.id) : putRecord(state, r.kind, r.id, r.data);
     synced[k] = { h: r.deleted ? 'deleted' : hashData(r.data), ts: r.ts };
     delete pending[k];
