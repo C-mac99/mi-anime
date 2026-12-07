@@ -1,10 +1,12 @@
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { useNavigate, useParams } from 'react-router-dom';
 import { dropPrefs, getCollection, patchCharacter, rankCollection, useStore } from '../lib/store';
 import { ORIGIN_LABEL } from '../lib/defaults';
 import { isUrl, pickImage } from '../lib/image';
 import type { Character, OriginType } from '../lib/types';
 import { BackBar, Cover, Empty, Icon, Sheet } from '../components/ui';
+import { searchCharacters, type CharacterResult } from '../lib/anilist';
+import { withAniListPhoto } from '../lib/characterPhoto';
 import { RatingEditor, ScoreHero } from '../components/RatingEditor';
 
 export default function CharacterDetail() {
@@ -12,6 +14,7 @@ export default function CharacterDetail() {
   const { state, update } = useStore();
   const nav = useNavigate();
   const [editing, setEditing] = useState(false);
+  const [finding, setFinding] = useState(false);
   const ch = state.characters.find((c) => c.id === id);
   if (!ch) return <div className="page sub"><BackBar title="" /><Empty title="No encontrado" /></div>;
 
@@ -34,7 +37,8 @@ export default function CharacterDetail() {
           <span className="small muted">{[ch.origin, ORIGIN_LABEL[ch.originType]].filter(Boolean).join(' · ')}</span>
           {ch.partner && <span className="tag plain" style={{ alignSelf: 'flex-start' }}>Pareja: {ch.partner}</span>}
           {ch.tags?.map((t) => <span key={t} className="tag plain" style={{ alignSelf: 'flex-start' }}>{t}</span>)}
-          <span className="small muted">Toca la foto para cambiarla</span>
+          <span className="small muted">Toca la foto para subir una tuya</span>
+          <button className="link" style={{ alignSelf: 'flex-start', padding: 0 }} onClick={() => setFinding(true)}>Buscar foto en AniList</button>
           {ch.customImage && <button className="link" style={{ alignSelf: 'flex-start', padding: 0 }} onClick={() => set({ customImage: undefined })}>{ch.image ? 'Usar foto de AniList' : 'Quitar foto'}</button>}
         </div>
       </div>
@@ -48,6 +52,7 @@ export default function CharacterDetail() {
         nav(-1);
       }}><Icon name="trash" size={18} />Borrar personaje</button>
 
+      {finding && <FindPhoto initial={ch.name} onPick={(r) => { set(withAniListPhoto(ch, r)); setFinding(false); }} onClose={() => setFinding(false)} />}
       {editing && <EditCharacter ch={ch} onSave={(p) => { set(p); setEditing(false); }} onClose={() => setEditing(false)} />}
     </div>
   );
@@ -69,6 +74,44 @@ function EditCharacter({ ch, onSave, onClose }: { ch: Character; onSave: (p: Par
         name: f.name.trim(), origin: f.origin.trim(), originType: f.originType, partner: f.partner.trim() || undefined,
         ...(isUrl(f.link) ? { customImage: f.link.trim() } : {}),
       })}>Guardar</button>
+    </Sheet>
+  );
+}
+
+function FindPhoto({ initial, onPick, onClose }: { initial: string; onPick: (r: CharacterResult) => void; onClose: () => void }) {
+  const [q, setQ] = useState(initial);
+  const [results, setResults] = useState<CharacterResult[]>([]);
+  const [loading, setLoading] = useState(false);
+  const [error, setError] = useState('');
+  const go = async () => {
+    if (q.trim().length < 2) return;
+    setLoading(true); setError('');
+    try { setResults(await searchCharacters(q.trim())); } catch (e) { setError(e instanceof Error ? e.message : 'No se pudo buscar'); } finally { setLoading(false); }
+  };
+  // eslint-disable-next-line react-hooks/exhaustive-deps
+  useEffect(() => { go(); }, []);
+  return (
+    <Sheet onClose={onClose}>
+      <span style={{ fontSize: 17, fontWeight: 800 }}>Buscar foto en AniList</span>
+      <form className="search" onSubmit={(e) => { e.preventDefault(); go(); }}>
+        <Icon name="search" size={18} />
+        <input autoFocus aria-label="Nombre del personaje" value={q} onChange={(e) => setQ(e.target.value)} placeholder="Nombre (mejor completo)" />
+        {loading ? <div className="spinner" /> : <button className="link" style={{ padding: 0 }}>Buscar</button>}
+      </form>
+      {error && <div className="note">{error}</div>}
+      <div className="col" style={{ gap: 8 }}>
+        {results.map((r) => (
+          <button key={r.id} className="card entry" style={{ border: 0, textAlign: 'left', padding: 10, background: 'var(--soft)', boxShadow: 'none' }} onClick={() => onPick(r)}>
+            <Cover src={r.image} name={r.name} w={46} h={64} radius={10} />
+            <div className="grow col" style={{ gap: 3 }}>
+              <span style={{ fontSize: 14, fontWeight: 700 }}>{r.name}</span>
+              <span className="small muted ellipsis">{r.origin ?? 'Sin obra'}</span>
+            </div>
+            <span className="small" style={{ fontWeight: 700, color: 'var(--acc)' }}>Usar</span>
+          </button>
+        ))}
+        {!loading && !results.length && <span className="small muted">Escribe el nombre y pulsa Buscar. Si no aparece, prueba con el nombre completo o en otro orden (apellido primero).</span>}
+      </div>
     </Sheet>
   );
 }
