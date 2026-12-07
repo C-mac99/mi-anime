@@ -114,6 +114,29 @@ export function pickCharacter(query: string, source: string, candidates: Charact
 
 const sameText = (a?: string, b?: string) => !!a && !!b && norm(a) === norm(b);
 
+/** Variantes de romanización: Aiz/Ais, Tohsaka/Toosaka/Tosaka, Yuuki/Yuki. */
+const canon = (t: string) => t.replace(/oh(?![aeiou])/g, 'o').replace(/ou|oo/g, 'o').replace(/uu/g, 'u').replace(/ii/g, 'i').replace(/z/g, 's');
+const nameTokens = (s: string) => norm(s).split(' ').filter(Boolean).map(canon);
+
+/** Todas las palabras del nombre corto están en el nombre largo (Ais ⊂ Aiz Wallenstein). */
+export function nameLike(short: string, long: string): boolean {
+  const a = nameTokens(short), b = nameTokens(long);
+  if (!a.length || !b.length) return false;
+  const [s1, l1] = a.length <= b.length ? [a, b] : [b, a];
+  return s1.every((t) => l1.includes(t));
+}
+
+/** La obra coincide, aceptando abreviaturas (Danmachi ↔ Dungeon ni Deai wo…). */
+export function originLike(x?: string, y?: string): boolean {
+  if (!x || !y) return false;
+  const nx = norm(x), ny = norm(y);
+  const hit = (keys: string[], t: string) => keys.some((k) => t.includes(k) || (t.length >= 4 && k.includes(t)));
+  return hit(sourceKeys(x), ny) || hit(sourceKeys(y), nx);
+}
+
+const sameCharacter = (c: Character, name: string, origin: string, altName?: string) =>
+  (nameLike(name, c.name) || (!!altName && nameLike(altName, c.name))) && originLike(origin, c.origin);
+
 /** Agrega la lista anterior sin duplicar: lo que ya existe solo gana nota rápida, Plus y etiqueta si le faltan. */
 export function applyWaifuImport(state: AppState, rows: [string, string, string][], matches: (CharacterCandidate | null)[], now: number): AppState {
   const characters = state.characters.slice();
@@ -122,7 +145,7 @@ export function applyWaifuImport(state: AppState, rows: [string, string, string]
     const rule = tierRule(tier);
     const tag = 'Lista anterior: ' + tier;
     const existing = characters.find((c) =>
-      (m && c.anilistId === m.id) || ((sameText(c.name, name) || (m && sameText(c.name, m.name))) && sameText(c.origin, source)));
+      (m && c.anilistId === m.id) || (sameText(c.name, name) && sameText(c.origin, source)) || sameCharacter(c, name, source, m?.name));
     if (existing) {
       const k = characters.indexOf(existing);
       characters[k] = {
@@ -165,4 +188,44 @@ export function removeUnknownImported(s: AppState): AppState {
   next = { ...next, characters: next.characters.filter((c) => !ids.has(c.id)) };
   for (const id of ids) next = dropPrefs(next, id);
   return next;
+}
+
+const isImported = (c: Character) => !!c.tags?.some((t) => t.startsWith('Lista anterior'));
+const isRated = (c: Character) => Object.values(c.scores).some((v) => typeof v === 'number');
+
+/**
+ * Une los personajes importados que ya existían en la app (mismo AniList o mismo nombre y obra):
+ * se conserva el tuyo (foto, notas, pareja) y recibe la etiqueta, la nota rápida y el orden del importado.
+ */
+export function mergeImportedDuplicates(state: AppState): { state: AppState; merged: number } {
+  let characters = state.characters.slice();
+  const removed: string[] = [];
+  for (const imp of state.characters) {
+    if (!isImported(imp) || isRated(imp)) continue;
+    const keeper = characters.find((c) => c.id !== imp.id && !removed.includes(c.id) && !isImported(c)
+      && ((imp.anilistId && c.anilistId === imp.anilistId) || sameCharacter(c, imp.name, imp.origin)));
+    if (!keeper) continue;
+    characters = characters.map((c) => (c.id === keeper.id ? {
+      ...c,
+      quickScore: c.quickScore ?? imp.quickScore,
+      quickRank: c.quickRank ?? imp.quickRank,
+      plus: c.plus.length ? c.plus : imp.plus,
+      tags: [...(c.tags ?? []), ...(imp.tags ?? []).filter((t) => !c.tags?.includes(t))],
+      image: c.image ?? imp.image,
+      anilistId: c.anilistId ?? imp.anilistId,
+    } : c)).filter((c) => c.id !== imp.id);
+    removed.push(imp.id);
+  }
+  let next: AppState = { ...state, characters };
+  for (const id of removed) next = dropPrefs(next, id);
+  return { state: next, merged: removed.length };
+}
+
+/** Rellena foto y AniList de los importados sin foto con lo que encontró la búsqueda. */
+export function fillMissingPhotos(state: AppState, found: Map<string, CharacterCandidate>): AppState {
+  return { ...state, characters: state.characters.map((c) => {
+    const m = found.get(c.id);
+    if (!m || c.image || c.customImage) return c;
+    return { ...c, image: m.image, anilistId: c.anilistId ?? m.id, name: nameLike(c.name, m.name) ? m.name : c.name };
+  }) };
 }

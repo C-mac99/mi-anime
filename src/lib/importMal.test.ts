@@ -61,3 +61,33 @@ describe('applyImport', () => {
     expect(plan.existing).toHaveLength(3);
   });
 });
+
+describe('searchCharactersBatch', () => {
+  afterEach(() => vi.unstubAllGlobals());
+
+  it('si un lote falla, busca esos personajes uno por uno y avisa del error', async () => {
+    const { searchCharactersBatch } = await import('./anilist');
+    let calls = 0;
+    vi.stubGlobal('fetch', vi.fn(async (_u: string, init: RequestInit) => {
+      calls++;
+      const vars = JSON.parse(init.body as string).variables as Record<string, string>;
+      const keys = Object.keys(vars);
+      if (keys.length > 1) return new Response(JSON.stringify({ errors: [{ message: 'Max query complexity' }], data: null }), { status: 400 });
+      const name = vars[keys[0]];
+      const data = { c0: { characters: [{ id: name.length, name: { full: name + ' X', native: null, alternative: [] }, image: { large: 'img' }, media: { nodes: [] } }] } };
+      return new Response(JSON.stringify({ data }), { status: 200 });
+    }));
+    const res = await searchCharactersBatch(['Ais', 'Kurisu', 'Mai'], { sleep: async () => {} });
+    expect(res.results.map((r) => r[0]?.name)).toEqual(['Ais X', 'Kurisu X', 'Mai X']);
+    expect(res.error).toBeUndefined();
+    expect(calls).toBe(4);
+  });
+
+  it('avisa del error solo si alguna búsqueda individual también falla', async () => {
+    const { searchCharactersBatch } = await import('./anilist');
+    vi.stubGlobal('fetch', vi.fn(async () => new Response(JSON.stringify({ errors: [{ message: 'Caído' }], data: null }), { status: 500 })));
+    const res = await searchCharactersBatch(['Ais', 'Kurisu'], { sleep: async () => {} });
+    expect(res.results).toEqual([[], []]);
+    expect(res.error).toContain('Caído');
+  });
+});

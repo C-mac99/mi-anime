@@ -134,36 +134,41 @@ export interface CharacterCandidate {
   media: { type: 'ANIME' | 'MANGA'; titles: string[] }[];
 }
 
-/** Busca varios personajes por nombre en una sola consulta (8 por petición), esperando si AniList pide calma. */
+/** Busca varios personajes por nombre: en lotes chicos y, si un lote falla, uno por uno. */
 export async function searchCharactersBatch(
   names: string[],
   opts: { sleep?: (ms: number) => Promise<void>; onProgress?: (done: number, total: number) => void } = {},
-): Promise<CharacterCandidate[][]> {
+): Promise<{ results: CharacterCandidate[][]; error?: string }> {
   const sleep = opts.sleep ?? sleepMs;
-  const out: CharacterCandidate[][] = [];
-  const PER = 8;
-  for (let i = 0; i < names.length; i += PER) {
-    const group = names.slice(i, i + PER);
+  const PER = 5;
+  let error: string | undefined;
+  let lastError = '';
+
+  const run = async (group: string[]): Promise<CharacterCandidate[][] | null> => {
     const vars = group.map((_, j) => `$s${j}: String`).join(', ');
-    const parts = group.map((_, j) => `c${j}: Page(perPage: 6) { characters(search: $s${j}, sort: SEARCH_MATCH) {
+    const parts = group.map((_, j) => `c${j}: Page(perPage: 5) { characters(search: $s${j}, sort: SEARCH_MATCH) {
       id name { full native alternative } image { large }
-      media(perPage: 8, sort: POPULARITY_DESC) { nodes { type title { romaji english native userPreferred } synonyms } } } }`).join('\n');
+      media(perPage: 4, sort: POPULARITY_DESC) { nodes { type title { romaji english native userPreferred } synonyms } } } }`).join('\n');
     const variables = Object.fromEntries(group.map((n, j) => [`s${j}`, n]));
-    let data: Record<string, { characters: any[] }> | null = null;
     for (let attempt = 0; ; attempt++) {
-      const res = await fetch(URL, {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json', Accept: 'application/json' },
-        body: JSON.stringify({ query: `query (${vars}) { ${parts} }`, variables }),
-      });
+      let res: Response;
+      try {
+        res = await fetch(URL, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json', Accept: 'application/json' },
+          body: JSON.stringify({ query: `query (${vars}) { ${parts} }`, variables }),
+        });
+      } catch (e) {
+        lastError = 'Sin conexión con AniList (' + (e instanceof Error ? e.message : String(e)) + ')';
+        return null;
+      }
       if (res.status === 429 && attempt < 5) { await sleep((Number(res.headers.get('Retry-After')) || 60) * 1000); continue; }
-      if (!res.ok) throw new Error('No se pudo conectar con AniList.');
-      data = (await res.json()).data;
-      break;
-    }
-    group.forEach((_, j) => {
-      const chars = data?.[`c${j}`]?.characters ?? [];
-      out.push(chars.map((c: any) => ({
+      const json = await res.json().catch(() => null);
+      if (!res.ok || !json?.data) {
+        lastError = 'AniList respondió ' + res.status + (json?.errors?.[0]?.message ? ': ' + json.errors[0].message : '');
+        return null;
+      }
+      return group.map((_, j) => (json.data[`c${j}`]?.characters ?? []).map((c: any) => ({
         id: c.id,
         name: c.name?.full ?? '',
         alternatives: [c.name?.native, ...(c.name?.alternative ?? [])].filter(Boolean),
@@ -173,8 +178,23 @@ export async function searchCharactersBatch(
           titles: [m.title?.romaji, m.title?.english, m.title?.native, m.title?.userPreferred, ...(m.synonyms ?? [])].filter(Boolean),
         })),
       })));
-    });
+    }
+  };
+
+  const results: CharacterCandidate[][] = [];
+  for (let i = 0; i < names.length; i += PER) {
+    const group = names.slice(i, i + PER);
+    let got = await run(group);
+    if (!got) {
+      got = [];
+      for (const n of group) {
+        const one = await run([n]);
+        if (!one) error = lastError;
+        got.push(one?.[0] ?? []);
+      }
+    }
+    results.push(...got);
     opts.onProgress?.(Math.min(names.length, i + PER), names.length);
   }
-  return out;
+  return { results, error };
 }

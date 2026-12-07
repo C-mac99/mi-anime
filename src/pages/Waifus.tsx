@@ -1,6 +1,7 @@
 import { Link } from 'react-router-dom';
 import { getCollection, pendingTies, rankCollection, useStore } from '../lib/store';
 import { fmt } from '../lib/scoring';
+import { mergeImportedDuplicates } from '../lib/importWaifus';
 import { Cover, Empty, Icon, TierPill } from '../components/ui';
 
 export default function Waifus() {
@@ -31,6 +32,22 @@ export default function Waifus() {
           <Icon name="next" />
         </Link>
       )}
+
+      {(() => {
+        const dupes = mergeImportedDuplicates(state).merged;
+        const noPhoto = state.characters.filter((c) => c.tags?.some((t) => t.startsWith('Lista anterior')) && !c.image && !c.customImage).length;
+        if (!dupes && !noPhoto) return null;
+        return (
+          <Link to="/importar" className="card row" style={{ padding: '12px 14px', gap: 12 }}>
+            <span className="icon-btn acc" style={{ width: 36, height: 36 }}><Icon name="edit" size={16} /></span>
+            <div className="grow col" style={{ gap: 2 }}>
+              <span style={{ fontSize: 13, fontWeight: 700 }}>Reparar la importación</span>
+              <span className="small muted">{[dupes ? `${dupes} duplicadas` : '', noPhoto ? `${noPhoto} sin foto` : ''].filter(Boolean).join(' · ')}</span>
+            </div>
+            <Icon name="next" />
+          </Link>
+        );
+      })()}
 
       {!state.characters.some((c) => c.tags?.some((t) => t.startsWith('Lista anterior'))) && (
         <Link to="/importar" className="card row" style={{ padding: '12px 14px', gap: 12 }}>

@@ -1,7 +1,8 @@
 import { useState } from 'react';
 import { Link } from 'react-router-dom';
 import { searchCharactersBatch, type CharacterCandidate } from '../lib/anilist';
-import { applyWaifuImport, countUnknownImported, pickCharacter, removeUnknownImported, tierRule, waifusToImport } from '../lib/importWaifus';
+import type { AppState } from '../lib/types';
+import { applyWaifuImport, countUnknownImported, fillMissingPhotos, mergeImportedDuplicates, pickCharacter, removeUnknownImported, tierRule, waifusToImport } from '../lib/importWaifus';
 import { useStore } from '../lib/store';
 import { Icon } from './ui';
 
@@ -20,25 +21,21 @@ export function WaifuListImport() {
 
   const search = async () => {
     setPhase({ k: 'searching', done: 0, total: rows.length });
-    let results: CharacterCandidate[][] = [];
-    let warning: string | undefined;
-    try {
-      results = await searchCharactersBatch(rows.map((r) => r[1]), { onProgress: (done, total) => setPhase({ k: 'searching', done, total }) });
-    } catch {
-      warning = 'AniList no respondió para todas. Las que faltaron se agregan sin foto; puedes ponérsela después.';
-    }
+    const { results, error } = await searchCharactersBatch(rows.map((r) => r[1]), { onProgress: (done, total) => setPhase({ k: 'searching', done, total }) });
+    const warning = error ? `Algunas búsquedas fallaron (${error}). Las que faltaron se agregan sin foto; luego puedes reintentar con "Buscar fotos que faltan".` : undefined;
     const matches = rows.map((r, i) => (results[i] ? pickCharacter(r[1], r[2], results[i]) : null));
     setPhase({ k: 'review', matches, warning });
   };
 
   const doImport = (matches: (CharacterCandidate | null)[]) => {
-    update((s) => applyWaifuImport(s, rows, matches, Date.now()));
+    update((s) => mergeImportedDuplicates(applyWaifuImport(s, rows, matches, Date.now())).state);
     setPhase({ k: 'done', total: rows.length, withPhoto: matches.filter(Boolean).length });
   };
 
   if (phase.k === 'idle') {
     return (
       <div className="col" style={{ gap: 12 }}>
+      <RepairCard />
       {unknown > 0 && (
         <div className="card col" style={{ padding: 14, gap: 10 }}>
           <b style={{ fontSize: 14 }}>Quitar las de "Sepa judas"</b>
@@ -93,6 +90,45 @@ export function WaifuListImport() {
       <span className="muted">Se cargaron {phase.total} personajes ({phase.withPhoto} con foto). A las que no tengan foto puedes ponérsela tocando su imagen.</span>
       <Link to="/waifus" className="btn primary" style={{ alignSelf: 'stretch' }}>Ver mis waifus</Link>
       <Link to="/ranking?col=waifu&vista=tiers" className="btn" style={{ alignSelf: 'stretch' }}>Ver la tier list</Link>
+    </div>
+  );
+}
+
+/** Repara una importación anterior: une duplicados y busca las fotos que faltan. */
+function RepairCard() {
+  const { state, update } = useStore();
+  const [busy, setBusy] = useState<string | null>(null);
+  const [msg, setMsg] = useState('');
+  const dupes = mergeImportedDuplicates(state).merged;
+  const noPhoto = state.characters.filter((c) => c.tags?.some((t) => t.startsWith('Lista anterior')) && !c.image && !c.customImage);
+  if (!dupes && !noPhoto.length && !msg) return null;
+
+  const findPhotos = async () => {
+    setBusy('Buscando fotos…'); setMsg('');
+    const { results, error } = await searchCharactersBatch(noPhoto.map((c) => c.name), { onProgress: (d, t) => setBusy(`Buscando fotos… ${d} de ${t}`) });
+    const found = new Map<string, CharacterCandidate>();
+    noPhoto.forEach((c, i) => { const m = results[i] ? pickCharacter(c.name, c.origin, results[i]) : null; if (m) found.set(c.id, m); });
+    update((s: AppState) => mergeImportedDuplicates(fillMissingPhotos(s, found)).state);
+    setBusy(null);
+    setMsg(`Se encontró foto para ${found.size} de ${noPhoto.length}.` + (error ? ` Algunas búsquedas fallaron: ${error}` : ''));
+  };
+
+  return (
+    <div className="card col" style={{ padding: 14, gap: 10 }}>
+      <b style={{ fontSize: 14 }}>Reparar la importación</b>
+      {dupes > 0 && (
+        <>
+          <span className="small muted">{dupes} personaje{dupes > 1 ? 's' : ''} importado{dupes > 1 ? 's' : ''} ya existía{dupes > 1 ? 'n' : ''} en tu app (por ejemplo Ais o Kurisu). Al unirlos se conserva el tuyo, con su foto y tus notas.</span>
+          <button className="btn primary" disabled={!!busy} onClick={() => update((s: AppState) => mergeImportedDuplicates(s).state)}>Unir {dupes} duplicado{dupes > 1 ? 's' : ''}</button>
+        </>
+      )}
+      {noPhoto.length > 0 && (
+        <>
+          <span className="small muted">{noPhoto.length} importados no tienen foto. Puedo volver a buscarlos en AniList.</span>
+          <button className="btn" disabled={!!busy} onClick={findPhotos}>{busy ?? `Buscar fotos que faltan (${noPhoto.length})`}</button>
+        </>
+      )}
+      {msg && <div className="note">{msg}</div>}
     </div>
   );
 }

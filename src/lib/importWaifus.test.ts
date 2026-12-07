@@ -77,3 +77,41 @@ describe('Sepa judas', () => {
     expect(removeUnknownImported(st).characters.map((c) => c.id)).toEqual(['2', '3']);
   });
 });
+
+describe('reconocer duplicados sin AniList', () => {
+  const manual = (id: string, name: string, origin: string, extra = {}) =>
+    ({ id, name, origin, originType: 'anime' as const, scores: { diseno: 10 }, plus: [], addedAt: 1, image: 'https://img/' + id, ...extra });
+
+  it('"Ais" de "Danmachi" es la misma que "Aiz Wallenstein" de su título largo', () => {
+    const st = initialState();
+    st.characters = [manual('m1', 'Aiz Wallenstein', 'Dungeon ni Deai wo Motomeru no wa Machigatteiru Darou ka')];
+    const s = applyWaifuImport(st, [['LA WAIFU', 'Ais', 'Danmachi']], [null], 5);
+    expect(s.characters).toHaveLength(1);
+    expect(s.characters[0]).toMatchObject({ id: 'm1', quickScore: 10, tags: ['Lista anterior: LA WAIFU'] });
+  });
+
+  it('no confunde personajes de nombre parecido de otra obra', () => {
+    const st = initialState();
+    st.characters = [manual('m1', 'Mei Misaki', 'Another')];
+    const s = applyWaifuImport(st, [['TOP 5', 'Mai', 'AoButa']], [null], 5);
+    expect(s.characters).toHaveLength(2);
+  });
+});
+
+describe('mergeImportedDuplicates', () => {
+  it('une la importada con la que ya tenías: conserva la tuya y le pasa etiqueta y orden', async () => {
+    const { mergeImportedDuplicates } = await import('./importWaifus');
+    const st = initialState();
+    st.characters = [
+      { id: 'm1', name: 'Kurisu Makise', origin: 'Steins;Gate', originType: 'anime', scores: { diseno: 10 }, plus: [], addedAt: 1, image: 'https://img/k' },
+      { id: 'i1', name: 'Kurisu', origin: 'Steins;Gate', originType: 'anime', scores: {}, plus: [], addedAt: 2, quickScore: 9.8, quickRank: 1, tags: ['Lista anterior: TOP 5'] },
+      { id: 'i2', name: 'Mai', origin: 'AoButa', originType: 'anime', scores: {}, plus: [], addedAt: 2, quickScore: 9.8, quickRank: 2, tags: ['Lista anterior: TOP 5'] },
+    ];
+    st.prefs = { 'waifu:i1|m1': 'i1' };
+    const { state, merged } = mergeImportedDuplicates(st);
+    expect(merged).toBe(1);
+    expect(state.characters.map((c) => c.id)).toEqual(['m1', 'i2']);
+    expect(state.characters[0]).toMatchObject({ image: 'https://img/k', scores: { diseno: 10 }, quickScore: 9.8, quickRank: 1, tags: ['Lista anterior: TOP 5'] });
+    expect(state.prefs).toEqual({});
+  });
+});
