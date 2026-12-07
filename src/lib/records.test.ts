@@ -1,0 +1,84 @@
+import { describe, expect, it } from 'vitest';
+import { initialState } from './defaults';
+import { applyRemote, localChanges, markPushed, toRecords, type SyncMeta } from './records';
+import type { AppState } from './types';
+
+const empty = (): SyncMeta => ({ cursor: 0, synced: {} });
+
+function sample(): AppState {
+  const s = initialState();
+  s.entries = [{ id: 'a1', kind: 'anime', title: 'Steins;Gate', scores: { historia: 10 }, plus: [], status: 'completado', progress: 24, total: 24, addedAt: 1 }];
+  s.characters = [{ id: 'c1', name: 'Kurisu', origin: 'Steins;Gate', originType: 'anime', scores: {}, plus: [], addedAt: 1 }];
+  s.lists = [{ id: 'l1', name: 'Openings', criteria: [], items: [], createdAt: 1 }];
+  s.prefs = { 'waifu:c1|c2': 'c1' };
+  return s;
+}
+
+const asRemote = (s: AppState, ts: number) =>
+  [...toRecords(s).values()].map((r) => ({ ...r, deleted: false, ts }));
+
+describe('toRecords', () => {
+  it('genera una clave por cada cosa sincronizable', () => {
+    const keys = [...toRecords(sample()).keys()].sort();
+    expect(keys).toEqual([
+      'character:c1', 'criteria:anime', 'criteria:manga', 'criteria:waifu',
+      'entry:a1', 'list:l1', 'pref:waifu:c1|c2', 'settings:main',
+    ].sort());
+  });
+});
+
+describe('applyRemote', () => {
+  it('reconstruye el mismo estado en un dispositivo vacío', () => {
+    const s = sample();
+    const { state } = applyRemote(initialState(), empty(), asRemote(s, 5));
+    expect(state.entries).toEqual(s.entries);
+    expect(state.characters).toEqual(s.characters);
+    expect(state.lists).toEqual(s.lists);
+    expect(state.prefs).toEqual(s.prefs);
+    expect(state.criteria).toEqual(s.criteria);
+    expect(state.settings).toEqual(s.settings);
+  });
+
+  it('en un dispositivo vacío los criterios de la nube ganan a los de fábrica', () => {
+    const cloud = initialState();
+    cloud.criteria.anime[0].weight = 99;
+    const remote = asRemote(cloud, 2).filter((r) => r.kind === 'criteria');
+    const { state } = applyRemote(initialState(), empty(), remote);
+    expect(state.criteria.anime[0].weight).toBe(99);
+  });
+
+  it('conserva un cambio local pendiente más nuevo que el remoto', () => {
+    const local = sample();
+    let meta = markPushed(empty(), asRemote(local, 10));
+    local.entries[0] = { ...local.entries[0], title: 'Local nuevo' };
+    const pending = localChanges(local, meta, 100);
+    expect(pending.map((r) => r.id)).toEqual(['a1']);
+    meta = { ...meta, pending: { 'entry:a1': 100 } };
+    const remote = [{ kind: 'entry', id: 'a1', data: { ...local.entries[0], title: 'Remoto viejo' }, deleted: false, ts: 50 }];
+    const { state } = applyRemote(local, meta, remote);
+    expect(state.entries[0].title).toBe('Local nuevo');
+  });
+
+  it('un borrado remoto quita el elemento y no lo vuelve a subir', () => {
+    const local = sample();
+    const meta = markPushed(empty(), asRemote(local, 10));
+    const res = applyRemote(local, meta, [{ kind: 'entry', id: 'a1', data: null, deleted: true, ts: 20 }]);
+    expect(res.state.entries).toEqual([]);
+    expect(localChanges(res.state, res.meta, 30)).toEqual([]);
+  });
+});
+
+describe('localChanges', () => {
+  it('un elemento quitado localmente viaja como borrado', () => {
+    const local = sample();
+    const meta = markPushed(empty(), asRemote(local, 10));
+    const after = { ...local, entries: [] };
+    expect(localChanges(after, meta, 40)).toEqual([{ kind: 'entry', id: 'a1', data: null, deleted: true, ts: 40 }]);
+  });
+
+  it('sin cambios no sube nada', () => {
+    const local = sample();
+    const meta = markPushed(empty(), asRemote(local, 10));
+    expect(localChanges(local, meta, 40)).toEqual([]);
+  });
+});
