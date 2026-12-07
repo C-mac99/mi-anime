@@ -37,7 +37,7 @@ export default function Waifus() {
           <span className="icon-btn acc" style={{ width: 36, height: 36 }}><Icon name="upload" size={16} /></span>
           <div className="grow col" style={{ gap: 2 }}>
             <span style={{ fontSize: 13, fontWeight: 700 }}>Cargar tu tier list anterior</span>
-            <span className="small muted">468 personajes listos para importar</span>
+            <span className="small muted">252 personajes listos para importar</span>
           </div>
           <Icon name="next" />
         </Link>

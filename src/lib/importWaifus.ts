@@ -1,5 +1,6 @@
 import type { CharacterCandidate } from './anilist';
-import { uid } from './store';
+import { dropPrefs, uid } from './store';
+import { WAIFUS_ANTERIORES } from '../data/waifusAnteriores';
 import type { AppState, Character } from './types';
 
 /** Nota rápida (y Plus) para cada tier de la lista anterior. Solo para la carga inicial. */
@@ -144,4 +145,24 @@ export function applyWaifuImport(state: AppState, rows: [string, string, string]
     characters.push(ch);
   });
   return { ...state, characters };
+}
+
+/** Tier de personajes que el dueño no conoce: no se importan. */
+const UNKNOWN_TIER = 'Sepa judas';
+const UNKNOWN_TAG = 'Lista anterior: ' + UNKNOWN_TIER;
+
+export const waifusToImport = (): [string, string, string][] => WAIFUS_ANTERIORES.filter((r) => r[0] !== UNKNOWN_TIER);
+
+export const countUnknownImported = (s: AppState) =>
+  s.characters.filter((c) => c.tags?.includes(UNKNOWN_TAG) && !Object.values(c.scores).some((v) => typeof v === 'number')).length;
+
+/** Quita las de "Sepa judas" que se hayan cargado y que sigan sin calificar. */
+export function removeUnknownImported(s: AppState): AppState {
+  let next = s;
+  const drop = s.characters.filter((c) => c.tags?.includes(UNKNOWN_TAG) && !Object.values(c.scores).some((v) => typeof v === 'number'));
+  if (!drop.length) return s;
+  const ids = new Set(drop.map((c) => c.id));
+  next = { ...next, characters: next.characters.filter((c) => !ids.has(c.id)) };
+  for (const id of ids) next = dropPrefs(next, id);
+  return next;
 }

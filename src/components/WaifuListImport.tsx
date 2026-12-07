@@ -1,8 +1,7 @@
 import { useState } from 'react';
 import { Link } from 'react-router-dom';
 import { searchCharactersBatch, type CharacterCandidate } from '../lib/anilist';
-import { WAIFUS_ANTERIORES } from '../data/waifusAnteriores';
-import { applyWaifuImport, pickCharacter, tierRule } from '../lib/importWaifus';
+import { applyWaifuImport, countUnknownImported, pickCharacter, removeUnknownImported, tierRule, waifusToImport } from '../lib/importWaifus';
 import { useStore } from '../lib/store';
 import { Icon } from './ui';
 
@@ -14,9 +13,10 @@ type Phase =
 
 /** Carga la tier list anterior de waifus (transcrita de TierMaker) buscando cada personaje en AniList. */
 export function WaifuListImport() {
-  const { update } = useStore();
+  const { state, update } = useStore();
   const [phase, setPhase] = useState<Phase>({ k: 'idle' });
-  const rows = WAIFUS_ANTERIORES;
+  const rows = waifusToImport();
+  const unknown = countUnknownImported(state);
 
   const search = async () => {
     setPhase({ k: 'searching', done: 0, total: rows.length });
@@ -38,10 +38,19 @@ export function WaifuListImport() {
 
   if (phase.k === 'idle') {
     return (
+      <div className="col" style={{ gap: 12 }}>
+      {unknown > 0 && (
+        <div className="card col" style={{ padding: 14, gap: 10 }}>
+          <b style={{ fontSize: 14 }}>Quitar las de "Sepa judas"</b>
+          <span className="small muted">Ya tienes {unknown} personajes de "Sepa judas" cargados y sin calificar. Las que ya calificaste se conservan.</span>
+          <button className="btn danger" onClick={() => confirm(`¿Quitar ${unknown} personajes de "Sepa judas"?`) && update(removeUnknownImported)}>Quitar {unknown}</button>
+        </div>
+      )}
       <div className="card col" style={{ padding: 14, gap: 10 }}>
         <b style={{ fontSize: 14 }}>Tu tier list anterior de waifus</b>
-        <span className="small muted">{rows.length} personajes leídos de tu imagen de TierMaker. Se buscan en AniList para traer su foto y entran con una nota rápida según su tier (LA WAIFU = 10, Top 5 = 9.8 … ; "Sepa judas" sin nota). Las de los tiers de diseño llevan Plus en Diseño.</span>
+        <span className="small muted">{rows.length} personajes leídos de tu imagen de TierMaker. Se buscan en AniList para traer su foto y entran con una nota rápida según su tier (LA WAIFU = 10, Top 5 = 9.8 … ). Las de los tiers de diseño llevan Plus en Diseño. Las de "Sepa judas" no se cargan.</span>
         <button className="btn primary" onClick={search}><Icon name="heart" size={18} />Buscar y revisar</button>
+      </div>
       </div>
     );
   }

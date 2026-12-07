@@ -56,3 +56,24 @@ describe('applyWaifuImport', () => {
     expect(s.characters[0]).toMatchObject({ id: 'x', scores: { diseno: 10 }, quickScore: 8.5 });
   });
 });
+
+describe('Sepa judas', () => {
+  it('no se importan: la lista a cargar tiene 252 personajes', async () => {
+    const { waifusToImport } = await import('./importWaifus');
+    const rows = waifusToImport();
+    expect(rows).toHaveLength(252);
+    expect(rows.some((r) => r[0] === 'Sepa judas')).toBe(false);
+  });
+
+  it('quitar las ya cargadas solo borra las de Sepa judas sin calificar', async () => {
+    const { removeUnknownImported } = await import('./importWaifus');
+    const st = initialState();
+    const base = { originType: 'anime' as const, plus: [], addedAt: 1, origin: 'x' };
+    st.characters = [
+      { ...base, id: '1', name: 'Pino', scores: {}, tags: ['Lista anterior: Sepa judas'] },
+      { ...base, id: '2', name: 'Revy', scores: { diseno: 9 }, tags: ['Lista anterior: Sepa judas'] },
+      { ...base, id: '3', name: 'Ais', scores: {}, tags: ['Lista anterior: LA WAIFU'] },
+    ];
+    expect(removeUnknownImported(st).characters.map((c) => c.id)).toEqual(['2', '3']);
+  });
+});
