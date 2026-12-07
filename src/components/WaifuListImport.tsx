@@ -21,8 +21,8 @@ export function WaifuListImport() {
 
   const search = async () => {
     setPhase({ k: 'searching', done: 0, total: rows.length });
-    const { results, error } = await searchCharactersBatch(rows.map((r) => r[1]), { onProgress: (done, total) => setPhase({ k: 'searching', done, total }) });
-    const warning = error ? `Algunas búsquedas fallaron (${error}). Las que faltaron se agregan sin foto; luego puedes reintentar con "Buscar fotos que faltan".` : undefined;
+    const { results, error, stats } = await searchCharactersBatch(rows.map((r) => r[1]), { onProgress: (done, total) => setPhase({ k: 'searching', done, total }) });
+    const warning = error ? `Algunas búsquedas fallaron (${error}; consultas bien: ${stats.ok}, con error: ${stats.failed}). Las que faltaron se agregan sin foto; luego puedes reintentar con "Buscar fotos que faltan".` : undefined;
     const matches = rows.map((r, i) => (results[i] ? pickCharacter(r[1], r[2], results[i]) : null));
     setPhase({ k: 'review', matches, warning });
   };
@@ -57,7 +57,7 @@ export function WaifuListImport() {
         <div className="spinner" />
         <b>Buscando a tus waifus en AniList…</b>
         <div className="bar" style={{ width: '100%' }}><div style={{ width: (phase.done / phase.total) * 100 + '%' }} /></div>
-        <span className="small muted">{phase.done} de {phase.total}. Puede tardar unos minutos; deja la app abierta.</span>
+        <span className="small muted">{phase.done} de {phase.total}. Va despacio a propósito para que AniList no la bloquee: unos {Math.max(1, Math.ceil(((phase.total - phase.done) / 5) * 2.2 / 60))} min. Deja la app abierta y la pantalla encendida.</span>
       </div>
     );
   }
@@ -105,12 +105,12 @@ function RepairCard() {
 
   const findPhotos = async () => {
     setBusy('Buscando fotos…'); setMsg('');
-    const { results, error } = await searchCharactersBatch(noPhoto.map((c) => c.name), { onProgress: (d, t) => setBusy(`Buscando fotos… ${d} de ${t}`) });
+    const { results, error, stats } = await searchCharactersBatch(noPhoto.map((c) => c.name), { onProgress: (d, t) => setBusy(`Buscando fotos… ${d} de ${t} (va despacio para que AniList no la bloquee; deja la pantalla encendida)`) });
     const found = new Map<string, CharacterCandidate>();
     noPhoto.forEach((c, i) => { const m = results[i] ? pickCharacter(c.name, c.origin, results[i]) : null; if (m) found.set(c.id, m); });
     update((s: AppState) => mergeImportedDuplicates(fillMissingPhotos(s, found)).state);
     setBusy(null);
-    setMsg(`Se encontró foto para ${found.size} de ${noPhoto.length}.` + (error ? ` Algunas búsquedas fallaron: ${error}` : ''));
+    setMsg(`Se encontró foto para ${found.size} de ${noPhoto.length}. Consultas a AniList: ${stats.ok} bien, ${stats.failed} con error.` + (error ? ` Último error: ${error}` : ''));
   };
 
   return (

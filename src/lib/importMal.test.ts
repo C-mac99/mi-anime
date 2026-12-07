@@ -91,3 +91,24 @@ describe('searchCharactersBatch', () => {
     expect(res.error).toContain('Caído');
   });
 });
+
+describe('searchCharactersBatch respeta el límite de AniList', () => {
+  afterEach(() => vi.unstubAllGlobals());
+
+  it('espera entre consultas y, si falla la conexión, espera un minuto y reintenta', async () => {
+    const { searchCharactersBatch } = await import('./anilist');
+    let n = 0;
+    vi.stubGlobal('fetch', vi.fn(async () => {
+      n++;
+      if (n === 2) throw new TypeError('Failed to fetch');
+      return new Response(JSON.stringify({ data: { c0: { characters: [] }, c1: { characters: [] }, c2: { characters: [] }, c3: { characters: [] }, c4: { characters: [] } } }), { status: 200 });
+    }));
+    const sleep = vi.fn(async () => {});
+    const names = Array.from({ length: 10 }, (_, i) => 'P' + i);
+    const res = await searchCharactersBatch(names, { sleep });
+    expect(res.error).toBeUndefined();
+    expect(res.stats).toEqual({ ok: 2, failed: 0 });
+    expect(sleep).toHaveBeenCalledWith(65000);
+    expect(sleep).toHaveBeenCalledWith(2200);
+  });
+});

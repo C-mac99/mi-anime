@@ -138,19 +138,25 @@ export interface CharacterCandidate {
 export async function searchCharactersBatch(
   names: string[],
   opts: { sleep?: (ms: number) => Promise<void>; onProgress?: (done: number, total: number) => void } = {},
-): Promise<{ results: CharacterCandidate[][]; error?: string }> {
+): Promise<{ results: CharacterCandidate[][]; error?: string; stats: { ok: number; failed: number } }> {
   const sleep = opts.sleep ?? sleepMs;
   const PER = 5;
   let error: string | undefined;
   let lastError = '';
+  const stats = { ok: 0, failed: 0 };
+  /** AniList permite ~30 consultas por minuto: se deja un respiro entre cada una. */
+  const GAP = 2200;
+  let first = true;
 
   const run = async (group: string[]): Promise<CharacterCandidate[][] | null> => {
     const vars = group.map((_, j) => `$s${j}: String`).join(', ');
-    const parts = group.map((_, j) => `c${j}: Page(perPage: 5) { characters(search: $s${j}, sort: SEARCH_MATCH) {
+    const parts = group.map((_, j) => `c${j}: Page(perPage: 4) { characters(search: $s${j}, sort: SEARCH_MATCH) {
       id name { full native alternative } image { large }
-      media(perPage: 4, sort: POPULARITY_DESC) { nodes { type title { romaji english native userPreferred } synonyms } } } }`).join('\n');
+      media(perPage: 3, sort: POPULARITY_DESC) { nodes { type title { romaji english native userPreferred } synonyms } } } }`).join('\n');
     const variables = Object.fromEntries(group.map((n, j) => [`s${j}`, n]));
     for (let attempt = 0; ; attempt++) {
+      if (!first) await sleep(GAP);
+      first = false;
       let res: Response;
       try {
         res = await fetch(URL, {
@@ -159,15 +165,20 @@ export async function searchCharactersBatch(
           body: JSON.stringify({ query: `query (${vars}) { ${parts} }`, variables }),
         });
       } catch (e) {
+        // Sin respuesta legible: suele ser que AniList frenó por exceso de consultas. Se espera un minuto.
+        if (attempt < 2) { await sleep(65000); continue; }
         lastError = 'Sin conexión con AniList (' + (e instanceof Error ? e.message : String(e)) + ')';
+        stats.failed++;
         return null;
       }
       if (res.status === 429 && attempt < 5) { await sleep((Number(res.headers.get('Retry-After')) || 60) * 1000); continue; }
       const json = await res.json().catch(() => null);
       if (!res.ok || !json?.data) {
         lastError = 'AniList respondió ' + res.status + (json?.errors?.[0]?.message ? ': ' + json.errors[0].message : '');
+        stats.failed++;
         return null;
       }
+      stats.ok++;
       return group.map((_, j) => (json.data[`c${j}`]?.characters ?? []).map((c: any) => ({
         id: c.id,
         name: c.name?.full ?? '',
@@ -196,5 +207,5 @@ export async function searchCharactersBatch(
     results.push(...got);
     opts.onProgress?.(Math.min(names.length, i + PER), names.length);
   }
-  return { results, error };
+  return { results, error, stats };
 }
