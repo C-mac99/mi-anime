@@ -1,6 +1,6 @@
 import { samePassword, signToken, verifyToken } from './auth';
 import { loadImage, saveImage } from './images';
-import { pullSince, pushRecords, validRecord } from './sync';
+import { MAX_PUSH, pullSince, pushRecords, validRecord } from './sync';
 
 export interface Env {
   DB: D1Database;
@@ -74,7 +74,7 @@ export default {
       }
       if (req.method === 'POST' && path === '/sync') {
         const body = (await req.json().catch(() => null)) as { records?: unknown } | null;
-        if (!body || !Array.isArray(body.records) || body.records.length > 1000) return json(req, { error: 'Formato inválido' }, 400);
+        if (!body || !Array.isArray(body.records) || body.records.length > MAX_PUSH) return json(req, { error: 'Formato inválido' }, 400);
         const bad = body.records.find((r) => !validRecord(r));
         if (bad) return json(req, { error: 'Registro inválido' }, 400);
         return json(req, await pushRecords(env.DB, body.records as never));

@@ -16,8 +16,8 @@ export interface SyncMeta {
   cursor: number;
   /** Hash y hora de la última versión sincronizada de cada registro. */
   synced: Record<RecKey, { h: string; ts: number }>;
-  /** Hora en que se detectó cada cambio local aún no subido. */
-  pending?: Record<RecKey, number>;
+  /** Cambios locales aún no subidos: hash del contenido y hora en que se detectó ese contenido. */
+  pending?: Record<RecKey, { h: string; ts: number }>;
 }
 
 /** Marca de tiempo para datos locales que nunca se sincronizaron: pierden contra la nube. */
@@ -60,16 +60,28 @@ export function hashData(data: unknown): string {
 export function localChanges(s: AppState, meta: SyncMeta, now: number): RemoteRecord[] {
   const out: RemoteRecord[] = [];
   const recs = toRecords(s);
+  const tsFor = (k: RecKey, h: string) => (meta.pending?.[k]?.h === h ? meta.pending[k].ts : now);
   for (const [k, r] of recs) {
-    if (meta.synced[k]?.h === hashData(r.data)) continue;
-    out.push({ kind: r.kind, id: r.id, data: r.data, deleted: false, ts: meta.pending?.[k] ?? now });
+    const h = hashData(r.data);
+    if (meta.synced[k]?.h === h) continue;
+    out.push({ kind: r.kind, id: r.id, data: r.data, deleted: false, ts: tsFor(k, h) });
   }
   for (const k of Object.keys(meta.synced)) {
     if (recs.has(k) || meta.synced[k].h === 'deleted') continue;
     const i = k.indexOf(':');
-    out.push({ kind: k.slice(0, i), id: k.slice(i + 1), data: null, deleted: true, ts: meta.pending?.[k] ?? now });
+    out.push({ kind: k.slice(0, i), id: k.slice(i + 1), data: null, deleted: true, ts: tsFor(k, 'deleted') });
   }
   return out;
+}
+
+/** Anota la hora de cada cambio local nuevo (antes de tocar la red) y olvida los que ya no están pendientes. */
+export function stampPending(s: AppState, meta: SyncMeta, now: number): SyncMeta {
+  const pending: NonNullable<SyncMeta['pending']> = {};
+  for (const c of localChanges(s, meta, now)) {
+    const k = key(c.kind, c.id);
+    pending[k] = { h: c.deleted ? 'deleted' : hashData(c.data), ts: c.ts };
+  }
+  return { ...meta, pending };
 }
 
 /** Registra lo subido como sincronizado y limpia sus pendientes. */
@@ -99,7 +111,7 @@ export function applyRemote(s: AppState, meta: SyncMeta, remote: RemoteRecord[])
     const localHash = local ? hashData(local.data) : 'deleted';
     const dirty = synced[k] ? synced[k].h !== localHash : !!local;
     if (dirty) {
-      const localTs = pending[k] ?? synced[k]?.ts ?? NEVER_SYNCED;
+      const localTs = pending[k]?.ts ?? synced[k]?.ts ?? NEVER_SYNCED;
       if (localTs > r.ts) continue;
     }
     if (synced[k] && synced[k].ts > r.ts && !dirty) continue;

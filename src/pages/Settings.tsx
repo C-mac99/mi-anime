@@ -4,6 +4,7 @@ import { defaultAnimeCriteria, defaultMangaCriteria, defaultWaifuCriteria, initi
 import { BackBar, Icon, Seg, useToast } from '../components/ui';
 import { CriteriaEditor } from '../components/CriteriaEditor';
 import { AccountCard } from '../components/AccountCard';
+import { useSync } from '../lib/SyncProvider';
 
 type Key = 'anime' | 'manga' | 'waifu';
 const DEFAULTS: Record<Key, () => ReturnType<typeof defaultAnimeCriteria>> = { anime: defaultAnimeCriteria, manga: defaultMangaCriteria, waifu: defaultWaifuCriteria };
@@ -12,6 +13,8 @@ export default function Settings() {
   const { state, update, replaceAll } = useStore();
   const [key, setKey] = useState<Key>('anime');
   const [toast, show] = useToast();
+  const sync = useSync();
+  const online = sync.status !== 'off';
 
   const exportBackup = () => {
     const blob = new Blob([JSON.stringify(state, null, 1)], { type: 'application/json' });
@@ -31,7 +34,7 @@ export default function Settings() {
       try {
         const data = JSON.parse(await f.text());
         if (!Array.isArray(data.entries) || !Array.isArray(data.characters)) throw new Error();
-        if (!confirm('Esto reemplaza todos tus datos actuales por los del respaldo. ¿Continuar?')) return;
+        if (!confirm(online ? 'Estás conectado a la nube: el respaldo reemplazará tus datos en TODOS tus dispositivos. Lo que no esté en el archivo se borrará en todos. ¿Continuar?' : 'Esto reemplaza todos tus datos actuales por los del respaldo. ¿Continuar?')) return;
         replaceAll(normalize(data));
         show('Respaldo cargado');
       } catch { show('Ese archivo no es un respaldo válido'); }
@@ -71,7 +74,11 @@ export default function Settings() {
         <button className="btn" onClick={exportBackup}><Icon name="download" size={18} />Descargar</button>
         <button className="btn" onClick={importBackup}><Icon name="upload" size={18} />Cargar</button>
       </div>
-      <button className="btn danger" onClick={() => confirm('¿Borrar TODOS tus datos de este dispositivo? No se puede deshacer.') && confirm('¿Seguro? Descarga un respaldo antes si lo quieres conservar.') && replaceAll(initialState())}><Icon name="trash" size={18} />Borrar todos mis datos</button>
+      {online ? (
+        <button className="btn danger" onClick={() => confirm('¿Cerrar sesión y borrar los datos de ESTE dispositivo? Tus datos siguen en la nube y en tus otros dispositivos.') && sync.signOut(true)}><Icon name="trash" size={18} />Borrar datos de este dispositivo</button>
+      ) : (
+        <button className="btn danger" onClick={() => confirm('¿Borrar TODOS tus datos de este dispositivo? No se puede deshacer.') && confirm('¿Seguro? Descarga un respaldo antes si lo quieres conservar.') && replaceAll(initialState())}><Icon name="trash" size={18} />Borrar todos mis datos</button>
+      )}
       <p className="small muted" style={{ margin: '0 4px', textAlign: 'center' }}>Datos de anime, manga y personajes: AniList.</p>
       {toast}
     </div>

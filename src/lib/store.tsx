@@ -4,7 +4,8 @@ import type { AppState, Character, Criterion, CustomList, Entry, ListItem, Ratea
 import { initialState } from './defaults';
 import { rankItems, type ScoreOptions } from './scoring';
 
-const KEY = 'mi-anime-state';
+export const STATE_KEY = 'mi-anime-state';
+const KEY = STATE_KEY;
 
 export const uid = () => Math.random().toString(36).slice(2, 10) + Date.now().toString(36).slice(-4);
 

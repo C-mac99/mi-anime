@@ -1,7 +1,7 @@
 import { describe, expect, it, vi } from 'vitest';
 import { AuthError, type Api } from './api';
 import { initialState } from './defaults';
-import type { RemoteRecord, SyncMeta } from './records';
+import { hashData, toRecords, type RemoteRecord, type SyncMeta } from './records';
 import { runSync } from './sync';
 import type { AppState } from './types';
 
@@ -27,6 +27,44 @@ function withCharacter(image?: string): AppState {
   s.characters = [{ id: 'c1', name: 'Kurisu', origin: 'Steins;Gate', originType: 'anime', scores: {}, plus: [], addedAt: 1, customImage: image }];
   return s;
 }
+
+describe('runSync: cambios sin conexión', () => {
+  it('un cambio hecho sin conexión guarda su hora y gana a un cambio remoto más viejo', async () => {
+    let s = withCharacter();
+    const synced: SyncMeta['synced'] = {};
+    for (const [k, r] of toRecords(s)) synced[k] = { h: hashData(r.data), ts: 50 };
+    let meta: SyncMeta = { cursor: 1, synced, pending: {} };
+    s = { ...s, characters: [{ ...s.characters[0], name: 'Editado sin conexión (t=200)' }] };
+    const deps = (api: Partial<Api>, now: number) => ({
+      api: { login: vi.fn(), pull: vi.fn(async () => ({ records: [], rev: 1 })), push: vi.fn(async () => ({ rev: 1 })), uploadImage: vi.fn(), ...api } as Api,
+      token: 't', meta, now: () => now, getState: () => s, update: (f: (x: AppState) => AppState) => { s = f(s); },
+    });
+
+    const off = await runSync(deps({ pull: vi.fn(async () => { throw new TypeError('Failed to fetch'); }) }, 200));
+    expect(off.status).toBe('offline');
+    expect(off.pending).toBe(1);
+    meta = off.meta;
+
+    const remote = { kind: 'character', id: 'c1', data: { ...s.characters[0], name: 'Remoto (t=100)' }, deleted: false, ts: 100, rev: 2 };
+    await runSync(deps({ pull: vi.fn(async () => ({ records: [remote], rev: 2 })) }, 300));
+    expect(s.characters[0].name).toBe('Editado sin conexión (t=200)');
+  });
+
+  it('si se cierra la sesión a mitad de la sincronización, no sube ni aplica nada', async () => {
+    const start = withCharacter();
+    let state = start;
+    let cancelled = false;
+    const push = vi.fn(async () => ({ rev: 1 }));
+    const res = await runSync({
+      api: { login: vi.fn(), uploadImage: vi.fn(), push, pull: vi.fn(async () => { cancelled = true; return { records: [{ kind: 'entry', id: 'x', data: { id: 'x' }, deleted: false, ts: 9, rev: 1 }], rev: 1 }; }) },
+      token: 't', meta: { cursor: 0, synced: {} }, now: () => 1000,
+      getState: () => state, update: (f) => { state = f(state); }, cancelled: () => cancelled,
+    });
+    expect(push).not.toHaveBeenCalled();
+    expect(state).toBe(start);
+    expect(res.status).toBe('off');
+  });
+});
 
 describe('runSync', () => {
   it('sin conexión deja los cambios pendientes y no toca el estado', async () => {

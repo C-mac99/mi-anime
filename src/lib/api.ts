@@ -20,7 +20,7 @@ export async function login(password: string): Promise<string> {
   return r.token;
 }
 
-export function pull(token: string, since: number): Promise<{ records: RemoteRecord[]; rev: number }> {
+export function pull(token: string, since: number): Promise<{ records: RemoteRecord[]; rev: number; more?: boolean }> {
   return call(`/sync?since=${since}`, {}, token);
 }
 

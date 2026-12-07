@@ -53,7 +53,7 @@ describe('applyRemote', () => {
     local.entries[0] = { ...local.entries[0], title: 'Local nuevo' };
     const pending = localChanges(local, meta, 100);
     expect(pending.map((r) => r.id)).toEqual(['a1']);
-    meta = { ...meta, pending: { 'entry:a1': 100 } };
+    meta = { ...meta, pending: { 'entry:a1': { h: 'x', ts: 100 } } };
     const remote = [{ kind: 'entry', id: 'a1', data: { ...local.entries[0], title: 'Remoto viejo' }, deleted: false, ts: 50 }];
     const { state } = applyRemote(local, meta, remote);
     expect(state.entries[0].title).toBe('Local nuevo');
