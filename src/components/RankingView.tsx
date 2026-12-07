@@ -1,0 +1,210 @@
+import { useEffect, useMemo, useState } from 'react';
+import { Link } from 'react-router-dom';
+import { TIERS } from '../lib/defaults';
+import { fmt } from '../lib/scoring';
+import { rankCollection, useStore, type Collection, type CollectionItem } from '../lib/store';
+import type { Criterion } from '../lib/types';
+import { Cover, Empty, Icon, Seg, Sheet, Switch, TierPill } from './ui';
+
+interface View {
+  preset: string;
+  over: boolean;
+  disabled: string[];
+  weights: Record<string, number>;
+}
+
+const baseView = (): View => ({ preset: 'general', over: true, disabled: [], weights: {} });
+
+function focusWeights(criteria: Criterion[], id: string): Record<string, number> {
+  const others = criteria.filter((c) => c.id !== id);
+  const sum = others.reduce((s, c) => s + c.weight, 0) || 1;
+  const w: Record<string, number> = { [id]: 60 };
+  for (const c of others) w[c.id] = Math.round((c.weight / sum) * 40);
+  return w;
+}
+
+function useView(key: string): [View, (v: View) => void] {
+  const storageKey = 'vista:' + key;
+  const [view, setView] = useState<View>(() => {
+    try { return { ...baseView(), ...JSON.parse(localStorage.getItem(storageKey) || '{}') }; } catch { return baseView(); }
+  });
+  useEffect(() => {
+    try { setView({ ...baseView(), ...JSON.parse(localStorage.getItem(storageKey) || '{}') }); } catch { setView(baseView()); }
+  }, [storageKey]);
+  const save = (v: View) => { setView(v); localStorage.setItem(storageKey, JSON.stringify(v)); };
+  return [view, save];
+}
+
+export function RankingView({ col, mode, onMode }: { col: Collection; mode: 'lista' | 'tiers'; onMode: (m: 'lista' | 'tiers') => void }) {
+  const { state } = useStore();
+  const [view, setView] = useView(col.key);
+  const [sheet, setSheet] = useState(false);
+
+  const opts = useMemo(() => ({
+    over: view.over, plusMult: state.settings.plusMult,
+    disabled: new Set(view.disabled.filter((id) => col.criteria.some((c) => c.id === id))),
+    weights: view.weights,
+  }), [view, state.settings.plusMult, col.criteria]);
+  const { ranked, unrated } = useMemo(() => rankCollection(state, col, opts), [state, col, opts]);
+
+  const presets: [string, string][] = [['general', 'General'], ...col.criteria.map((c) => [c.id, c.name] as [string, string])];
+  const pickPreset = (id: string) => setView({ ...view, preset: id, weights: id === 'general' ? {} : focusWeights(col.criteria, id) });
+  const off: string[] = [];
+  if (!view.over) off.push('Sin sobrepuntuación');
+  for (const id of view.disabled) { const c = col.criteria.find((x) => x.id === id); if (c) off.push('Sin ' + c.name.toLowerCase()); }
+
+  return (
+    <>
+      <div className="row" style={{ gap: 8 }}>
+        <div className="grow"><Seg compact value={mode} onChange={onMode} options={[['lista', 'Lista'], ['tiers', 'Tiers']]} /></div>
+        <button className="icon-btn acc" aria-label="Ajustar ranking" onClick={() => setSheet(true)}><Icon name="sliders" /></button>
+      </div>
+      <div className="chips">
+        {presets.map(([id, label]) => <button key={id} className={'chip' + (view.preset === id ? ' on' : '')} onClick={() => pickPreset(id)}>{label}</button>)}
+        {view.preset === 'custom' && <button className="chip on" onClick={() => setSheet(true)}>Personalizado</button>}
+      </div>
+      {off.length > 0 && <div className="row" style={{ gap: 6, flexWrap: 'wrap' }}>{off.map((o) => <span className="tag" key={o}>{o}</span>)}</div>}
+
+      {ranked.length === 0 && unrated.length === 0 && <Empty title="Todavía no hay nada aquí">Agrega y califica elementos para ver tu ranking.</Empty>}
+      {ranked.length === 0 && unrated.length > 0 && <Empty title="Aún no hay calificaciones">Califica al menos un criterio para que entre al ranking.</Empty>}
+
+      {mode === 'lista' ? <RankList ranked={ranked} /> : <TierBoard ranked={ranked} />}
+
+      {unrated.length > 0 && (
+        <div className="col">
+          <h2 style={{ fontSize: 14 }} className="muted">Sin calificar ({unrated.length})</h2>
+          <div className="row" style={{ flexWrap: 'wrap', gap: 6 }}>
+            {unrated.map((u) => <Link key={u.id} to={u.href} title={u.name}><Cover src={u.image} name={u.name} w={50} h={70} radius={10} fontSize={12} /></Link>)}
+          </div>
+        </div>
+      )}
+
+      {sheet && <AdjustSheet col={col} view={view} setView={setView} onClose={() => setSheet(false)} />}
+    </>
+  );
+}
+
+function RankList({ ranked }: { ranked: { item: CollectionItem; score: number; pos: number; tied: boolean }[] }) {
+  if (!ranked.length) return null;
+  return (
+    <div className="card list" style={{ padding: '2px 14px' }}>
+      {ranked.map(({ item, score, pos, tied }) => (
+        <Link key={item.id} to={item.href} className="row" style={{ padding: '10px 0' }}>
+          <span style={{ width: 28, fontSize: 14, fontWeight: 800, color: pos <= 3 ? 'var(--acc)' : 'var(--mute)' }}>{pos}</span>
+          <Cover src={item.image} name={item.name} w={40} h={56} radius={10} fontSize={11} />
+          <div className="grow col" style={{ gap: 3 }}>
+            <span className="ellipsis" style={{ fontSize: 14, fontWeight: 700 }}>{item.name}</span>
+            <span className="small muted ellipsis">{[item.sub, item.provisional ? 'provisional' : '', tied ? 'empate' : ''].filter(Boolean).join(' · ')}</span>
+          </div>
+          <TierPill score={score} />
+          <span style={{ width: 44, textAlign: 'right', fontSize: 15, fontWeight: 800 }}>{fmt(score)}</span>
+        </Link>
+      ))}
+    </div>
+  );
+}
+
+export function TierBoard({ ranked }: { ranked: { item: CollectionItem; score: number; tied: boolean }[] }) {
+  const letters = [...new Set(TIERS.map((t) => t.letter))];
+  const rows = letters.map((letter) => {
+    const steps = TIERS.filter((t) => t.letter === letter);
+    const subs = steps.map((t) => {
+      const i = TIERS.indexOf(t);
+      const max = i === 0 ? Infinity : TIERS[i - 1].min;
+      return { t, items: ranked.filter((r) => r.score >= t.min && r.score < max) };
+    }).filter((s) => s.items.length);
+    return { letter, color: steps[0].color, subs };
+  }).filter((r) => r.subs.length);
+
+  return (
+    <div className="col" style={{ gap: 10 }}>
+      {rows.map((r) => (
+        <div className="tier" key={r.letter}>
+          <div className="letter" style={{ background: r.color, color: r.letter === 'EX' ? '#fff' : '#18181B', fontSize: r.letter === 'EX' ? 18 : 26 }}>{r.letter}</div>
+          <div className="grow col" style={{ gap: 6 }}>
+            {r.subs.map(({ t, items }) => (
+              <div className="row" style={{ gap: 6, alignItems: 'stretch' }} key={t.sym}>
+                <div className="sym" style={{ background: r.color + '33' }}>{t.sym}</div>
+                <div className="items">
+                  {items.map(({ item, score, tied }) => (
+                    <Link to={item.href} key={item.id} className="tile" title={`${item.name} · ${fmt(score)}`} style={{ background: 'var(--soft)' }}>
+                      <Cover src={item.image} name={item.name} w={50} h={70} radius={10} fontSize={12} />
+                      {tied && <span className="tie" aria-label="empate">=</span>}
+                      <span className={'s' + (score >= 100 ? ' ex' : '')} style={{ position: 'absolute' }}>{fmt(score)}</span>
+                    </Link>
+                  ))}
+                </div>
+              </div>
+            ))}
+          </div>
+        </div>
+      ))}
+    </div>
+  );
+}
+
+function AdjustSheet({ col, view, setView, onClose }: { col: Collection; view: View; setView: (v: View) => void; onClose: () => void }) {
+  const pers = col.criteria.filter((c) => c.group === 'pers' && !c.optional).map((c) => c.id);
+  const persOff = pers.length > 0 && pers.every((id) => view.disabled.includes(id));
+  const toggleIds = (ids: string[], off: boolean) => {
+    const set = new Set(view.disabled);
+    ids.forEach((id) => (off ? set.add(id) : set.delete(id)));
+    setView({ ...view, disabled: [...set] });
+  };
+  const weightOf = (c: Criterion) => view.weights[c.id] ?? c.weight;
+  const activeSum = col.criteria.filter((c) => !view.disabled.includes(c.id)).reduce((s, c) => s + weightOf(c), 0);
+  const step = (c: Criterion, d: number) => {
+    const weights: Record<string, number> = {};
+    col.criteria.forEach((x) => (weights[x.id] = weightOf(x)));
+    weights[c.id] = Math.max(0, Math.min(100, weights[c.id] + d));
+    setView({ ...view, weights, preset: 'custom' });
+  };
+  const toggles: { label: string; hint: string; on: boolean; flip: (on: boolean) => void }[] = [
+    { label: 'Sobrepuntuación', hint: 'Notas de más de 10 (si la apagas cuentan como 10)', on: view.over, flip: (on) => setView({ ...view, over: on }) },
+  ];
+  if (pers.length) toggles.push({ label: 'Criterios personales', hint: col.criteria.filter((c) => pers.includes(c.id)).map((c) => c.name).join(', '), on: !persOff, flip: (on) => toggleIds(pers, !on) });
+  col.criteria.filter((c) => c.optional).forEach((c) => toggles.push({ label: c.name, hint: 'Criterio opcional', on: !view.disabled.includes(c.id), flip: (on) => toggleIds([c.id], !on) }));
+
+  return (
+    <Sheet onClose={onClose}>
+      <div className="row between">
+        <span style={{ fontSize: 18, fontWeight: 800 }}>Ajustar {col.name.toLowerCase()}</span>
+        <button className="link" onClick={() => setView(baseView())}>Restablecer</button>
+      </div>
+      <div className="box list">
+        {toggles.map((t) => (
+          <div className="row" style={{ padding: '12px 0', gap: 12 }} key={t.label}>
+            <div className="grow col" style={{ gap: 2 }}>
+              <span style={{ fontSize: 14, fontWeight: 700 }}>{t.label}</span>
+              <span className="small muted">{t.hint}</span>
+            </div>
+            <Switch on={t.on} label={t.label} onChange={t.flip} />
+          </div>
+        ))}
+      </div>
+      <div className="row between" style={{ alignItems: 'baseline' }}>
+        <span style={{ fontSize: 15, fontWeight: 800 }}>Importancia de cada criterio</span>
+        <span className="small muted">peso real</span>
+      </div>
+      <div className="box list">
+        {col.criteria.map((c) => {
+          const on = !view.disabled.includes(c.id);
+          return (
+            <div className="row" key={c.id} style={{ padding: '8px 0', gap: 6, opacity: on ? 1 : 0.45 }}>
+              <span className="grow" style={{ fontSize: 13, fontWeight: 700 }}>{c.name}</span>
+              <span className="tag plain">{c.group === 'obj' ? 'Obj' : 'Pers'}</span>
+              <div className="stepper">
+                <button aria-label={`Menos peso a ${c.name}`} onClick={() => step(c, -5)} style={{ background: 'var(--card)', width: 32, height: 32 }}>−</button>
+                <span className="v" style={{ minWidth: 30, fontSize: 14 }}>{weightOf(c)}</span>
+                <button aria-label={`Más peso a ${c.name}`} onClick={() => step(c, 5)} style={{ background: 'var(--card)', width: 32, height: 32 }}>+</button>
+              </div>
+              <span style={{ width: 40, textAlign: 'right', fontSize: 12, fontWeight: 800, color: 'var(--acc)' }}>{on && activeSum ? Math.round((weightOf(c) / activeSum) * 100) + '%' : 'off'}</span>
+            </div>
+          );
+        })}
+      </div>
+      <p className="small muted" style={{ margin: 0 }}>Estos ajustes solo cambian esta vista. Tus notas no se tocan.</p>
+      <button className="btn primary" onClick={onClose}>Ver resultado</button>
+    </Sheet>
+  );
+}

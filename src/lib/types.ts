@@ -1,0 +1,84 @@
+export type Group = 'obj' | 'pers';
+
+export interface Criterion {
+  id: string;
+  name: string;
+  group: Group;
+  weight: number;
+  /** Puede marcarse "No aplica" (romance, cierre, nostalgia, pareja…) */
+  optional: boolean;
+}
+
+/** Nota 1–15 en pasos de 0.5, 'na' = no aplica. Sin clave = sin calificar. */
+export type ScoreValue = number | 'na';
+
+export interface Rateable {
+  id: string;
+  scores: Record<string, ScoreValue>;
+  plus: string[];
+}
+
+export type EntryKind = 'anime' | 'manga';
+export type Status = 'viendo' | 'completado' | 'pendiente' | 'pausa' | 'abandonado';
+
+export interface Entry extends Rateable {
+  kind: EntryKind;
+  anilistId?: number;
+  title: string;
+  cover?: string;
+  customCover?: string;
+  color?: string;
+  format?: string;
+  year?: number;
+  total?: number;
+  progress: number;
+  status: Status;
+  genres?: string[];
+  studio?: string;
+  addedAt: number;
+}
+
+export type OriginType = 'anime' | 'manga' | 'juego' | 'otro';
+
+export interface Character extends Rateable {
+  anilistId?: number;
+  name: string;
+  image?: string;
+  customImage?: string;
+  origin: string;
+  originType: OriginType;
+  partner?: string;
+  addedAt: number;
+}
+
+export interface ListItem extends Rateable {
+  name: string;
+  subtitle?: string;
+  image?: string;
+  customImage?: string;
+  addedAt: number;
+}
+
+export interface CustomList {
+  id: string;
+  name: string;
+  criteria: Criterion[];
+  items: ListItem[];
+  createdAt: number;
+}
+
+export interface Settings {
+  overMax: number;
+  plusMult: number;
+}
+
+export interface AppState {
+  version: 1;
+  entries: Entry[];
+  characters: Character[];
+  lists: CustomList[];
+  criteria: { anime: Criterion[]; manga: Criterion[]; waifu: Criterion[] };
+  /** Desempates: clave "colección:idA|idB" (ids ordenados) → id ganador */
+  prefs: Record<string, string>;
+  settings: Settings;
+}

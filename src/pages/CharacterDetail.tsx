@@ -1,0 +1,73 @@
+import { useState } from 'react';
+import { useNavigate, useParams } from 'react-router-dom';
+import { dropPrefs, getCollection, patchCharacter, rankCollection, useStore } from '../lib/store';
+import { ORIGIN_LABEL } from '../lib/defaults';
+import { isUrl, pickImage } from '../lib/image';
+import type { Character, OriginType } from '../lib/types';
+import { BackBar, Cover, Empty, Icon, Sheet } from '../components/ui';
+import { RatingEditor, ScoreHero } from '../components/RatingEditor';
+
+export default function CharacterDetail() {
+  const { id = '' } = useParams();
+  const { state, update } = useStore();
+  const nav = useNavigate();
+  const [editing, setEditing] = useState(false);
+  const ch = state.characters.find((c) => c.id === id);
+  if (!ch) return <div className="page sub"><BackBar title="" /><Empty title="No encontrado" /></div>;
+
+  const crit = state.criteria.waifu;
+  const rank = rankCollection(state, getCollection(state, 'waifu')!).ranked.find((r) => r.item.id === ch.id)?.pos;
+  const set = (patch: Partial<Character>) => update((s) => patchCharacter(s, ch.id, patch));
+  const partnerCrit = crit.find((c) => c.id === 'pareja');
+  const hints: Record<string, string> = partnerCrit ? { pareja: ch.partner ? `con ${ch.partner} · ¿qué tan buena es la relación?` : 'Escribe su pareja en "Editar datos"' } : {};
+
+  return (
+    <div className="page sub">
+      <BackBar title="Personaje" right={<button className="icon-btn" aria-label="Editar datos" onClick={() => setEditing(true)}><Icon name="edit" /></button>} />
+
+      <div className="row" style={{ gap: 14, alignItems: 'stretch' }}>
+        <button style={{ border: 0, padding: 0, background: 'none', borderRadius: 18 }} aria-label="Cambiar foto" onClick={async () => { const img = await pickImage(); if (img) set({ customImage: img }); }}>
+          <Cover src={ch.customImage || ch.image} name={ch.name} w={104} h={146} radius={18} fontSize={22} />
+        </button>
+        <div className="grow col" style={{ gap: 6, justifyContent: 'center' }}>
+          <h1 style={{ margin: 0, fontSize: 21, fontWeight: 800, letterSpacing: '-0.02em', lineHeight: 1.2 }}>{ch.name}</h1>
+          <span className="small muted">{[ch.origin, ORIGIN_LABEL[ch.originType]].filter(Boolean).join(' · ')}</span>
+          {ch.partner && <span className="tag plain" style={{ alignSelf: 'flex-start' }}>Pareja: {ch.partner}</span>}
+          <span className="small muted">Toca la foto para cambiarla</span>
+          {ch.customImage && <button className="link" style={{ alignSelf: 'flex-start', padding: 0 }} onClick={() => set({ customImage: undefined })}>{ch.image ? 'Usar foto de AniList' : 'Quitar foto'}</button>}
+        </div>
+      </div>
+
+      <ScoreHero criteria={crit} item={ch} plusMult={state.settings.plusMult} rank={rank} />
+      <RatingEditor criteria={crit} item={ch} overMax={state.settings.overMax} plusMult={state.settings.plusMult} objLabel="Como personaje" hints={hints} onChange={(scores, plus) => set({ scores, plus })} />
+
+      <button className="btn danger" onClick={() => {
+        if (!confirm(`¿Borrar a ${ch.name}?`)) return;
+        update((s) => dropPrefs({ ...s, characters: s.characters.filter((x) => x.id !== ch.id) }, ch.id));
+        nav(-1);
+      }}><Icon name="trash" size={18} />Borrar personaje</button>
+
+      {editing && <EditCharacter ch={ch} onSave={(p) => { set(p); setEditing(false); }} onClose={() => setEditing(false)} />}
+    </div>
+  );
+}
+
+function EditCharacter({ ch, onSave, onClose }: { ch: Character; onSave: (p: Partial<Character>) => void; onClose: () => void }) {
+  const [f, setF] = useState({ name: ch.name, origin: ch.origin, originType: ch.originType, partner: ch.partner ?? '', link: '' });
+  return (
+    <Sheet onClose={onClose}>
+      <span style={{ fontSize: 17, fontWeight: 800 }}>Editar datos</span>
+      <label className="lbl">Nombre<input className="field" value={f.name} onChange={(e) => setF({ ...f, name: e.target.value })} /></label>
+      <label className="lbl">De dónde es<input className="field" value={f.origin} onChange={(e) => setF({ ...f, origin: e.target.value })} /></label>
+      <div className="row" style={{ gap: 8, flexWrap: 'wrap' }}>
+        {(Object.keys(ORIGIN_LABEL) as OriginType[]).map((t) => <button key={t} className={'chip' + (f.originType === t ? ' on' : '')} onClick={() => setF({ ...f, originType: t })}>{ORIGIN_LABEL[t]}</button>)}
+      </div>
+      <label className="lbl">Su pareja<input className="field" value={f.partner} onChange={(e) => setF({ ...f, partner: e.target.value })} placeholder="Opcional" /></label>
+      <label className="lbl">Enlace de foto (opcional)<input className="field" value={f.link} onChange={(e) => setF({ ...f, link: e.target.value })} placeholder="https://…" /></label>
+      <button className="btn primary" disabled={!f.name.trim()} onClick={() => onSave({
+        name: f.name.trim(), origin: f.origin.trim(), originType: f.originType, partner: f.partner.trim() || undefined,
+        ...(isUrl(f.link) ? { customImage: f.link.trim() } : {}),
+      })}>Guardar</button>
+    </Sheet>
+  );
+}
