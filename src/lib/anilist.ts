@@ -42,17 +42,62 @@ export async function searchMedia(search: string, type: 'ANIME' | 'MANGA'): Prom
     } } }`;
   type R = { Page: { media: any[] } };
   const d = await gql<R>(q, { search, type });
-  return d.Page.media.map((m) => ({
+  return d.Page.media.map(toMedia);
+}
+
+function toMedia(m: any): MediaResult {
+  return {
     id: m.id, type: m.type,
     title: m.title.userPreferred || m.title.romaji,
     titleAlt: m.title.english && m.title.english !== m.title.romaji ? m.title.english : undefined,
-    cover: m.coverImage?.extraLarge || m.coverImage?.large, color: m.coverImage?.color ?? undefined,
+    cover: m.coverImage?.extraLarge || m.coverImage?.large || undefined, color: m.coverImage?.color ?? undefined,
     format: FORMAT[m.format] ?? m.format ?? undefined,
     year: m.seasonYear ?? m.startDate?.year ?? undefined,
     total: (m.type === 'ANIME' ? m.episodes : m.chapters) ?? undefined,
     genres: m.genres ?? [],
     studio: m.studios?.nodes?.[0]?.name,
-  }));
+  };
+}
+
+export const formatLabel = (f?: string) => (f ? FORMAT[f.toUpperCase().replace(/\s+/g, '_')] ?? MAL_FORMAT[f] ?? f : undefined);
+const MAL_FORMAT: Record<string, string> = { Movie: 'Película', Special: 'Especial', 'Light Novel': 'Novela ligera', Novel: 'Novela ligera', 'One-shot': 'One-shot', Manhwa: 'Manhwa', Manhua: 'Manhua', Doujinshi: 'Doujinshi' };
+
+const sleepMs = (ms: number) => new Promise<void>((r) => setTimeout(r, ms));
+
+/** Busca en AniList por id de MyAnimeList, en lotes de 50, esperando si AniList pide calma. */
+export async function fetchByMalIds(
+  ids: number[], type: 'ANIME' | 'MANGA',
+  opts: { sleep?: (ms: number) => Promise<void>; onProgress?: (done: number, total: number) => void } = {},
+): Promise<Map<number, MediaResult>> {
+  const sleep = opts.sleep ?? sleepMs;
+  const q = `query ($ids: [Int], $type: MediaType) {
+    Page(perPage: 50) { media(idMal_in: $ids, type: $type) {
+      id idMal type format episodes chapters seasonYear startDate { year } genres
+      title { romaji english userPreferred }
+      coverImage { extraLarge large color }
+      studios(isMain: true) { nodes { name } }
+    } } }`;
+  const out = new Map<number, MediaResult>();
+  for (let i = 0; i < ids.length; i += 50) {
+    const batch = ids.slice(i, i + 50);
+    for (let attempt = 0; ; attempt++) {
+      const res = await fetch(URL, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json', Accept: 'application/json' },
+        body: JSON.stringify({ query: q, variables: { ids: batch, type } }),
+      });
+      if (res.status === 429 && attempt < 3) {
+        await sleep((Number(res.headers.get('Retry-After')) || 60) * 1000);
+        continue;
+      }
+      if (!res.ok) throw new Error('No se pudo conectar con AniList.');
+      const json = await res.json();
+      for (const m of json.data?.Page?.media ?? []) if (m.idMal) out.set(m.idMal, toMedia(m));
+      break;
+    }
+    opts.onProgress?.(Math.min(ids.length, i + 50), ids.length);
+  }
+  return out;
 }
 
 export interface CharacterResult {

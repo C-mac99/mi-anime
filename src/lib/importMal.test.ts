@@ -1,0 +1,63 @@
+import { afterEach, describe, expect, it, vi } from 'vitest';
+import { fetchByMalIds, type MediaResult } from './anilist';
+import { initialState } from './defaults';
+import { applyImport, planImport } from './importMal';
+import type { MalItem } from './mal';
+
+const item = (malId: number, extra: Partial<MalItem> = {}): MalItem => ({ malId, kind: 'anime', title: 'MAL ' + malId, type: 'TV', total: 12, progress: 12, status: 'completado', score: 9, ...extra });
+const media = (malId: number, id: number): MediaResult => ({ id, type: 'ANIME', title: 'AniList ' + malId, cover: 'https://img/' + id, format: 'TV', year: 2011, total: 24, genres: ['Drama'], studio: 'White Fox' });
+
+describe('fetchByMalIds', () => {
+  afterEach(() => vi.unstubAllGlobals());
+
+  it('pide en lotes de 50 y reintenta el lote si AniList responde 429', async () => {
+    const bodies: number[][] = [];
+    let first429 = true;
+    vi.stubGlobal('fetch', vi.fn(async (_u: string, init: RequestInit) => {
+      const ids = JSON.parse(init.body as string).variables.ids as number[];
+      if (bodies.length === 1 && first429) { first429 = false; return new Response('{}', { status: 429, headers: { 'Retry-After': '1' } }); }
+      bodies.push(ids);
+      const list = ids.map((m) => ({ id: m + 100000, idMal: m, type: 'ANIME', format: 'TV', episodes: 12, chapters: null, seasonYear: 2020, startDate: { year: 2020 }, genres: [], title: { romaji: 't', english: null, userPreferred: 't' + m }, coverImage: { extraLarge: 'c', large: null, color: null }, studios: { nodes: [] } }));
+      return new Response(JSON.stringify({ data: { Page: { media: list } } }), { status: 200 });
+    }));
+    const sleep = vi.fn(async () => {});
+    const ids = Array.from({ length: 120 }, (_, i) => i + 1);
+    const map = await fetchByMalIds(ids, 'ANIME', { sleep });
+    expect(bodies.map((b) => b.length)).toEqual([50, 50, 20]);
+    expect(sleep).toHaveBeenCalledWith(1000);
+    expect(map.size).toBe(120);
+    expect(map.get(7)?.id).toBe(100007);
+  });
+});
+
+describe('applyImport', () => {
+  it('crea obras nuevas con nota rápida, estado, progreso y datos de AniList', () => {
+    const s = applyImport(initialState(), [item(9253, { score: 10, total: undefined })], new Map([[9253, media(9253, 9253)]]), 5);
+    expect(s.entries).toHaveLength(1);
+    expect(s.entries[0]).toMatchObject({ kind: 'anime', malId: 9253, anilistId: 9253, title: 'AniList 9253', cover: 'https://img/9253', quickScore: 10, status: 'completado', progress: 12, total: 24, studio: 'White Fox', scores: {}, plus: [], addedAt: 5 });
+  });
+
+  it('sin datos de AniList usa el título y total de MAL, sin portada', () => {
+    const s = applyImport(initialState(), [item(1, { title: 'Tom & Jerry', type: 'Movie', score: 0 })], new Map(), 5);
+    expect(s.entries[0]).toMatchObject({ title: 'Tom & Jerry', format: 'Película', total: 12, quickScore: undefined });
+    expect(s.entries[0].cover).toBeUndefined();
+  });
+
+  it('una obra que ya existe solo gana malId, nota rápida y datos vacíos; no cambia estado ni notas', () => {
+    const st = initialState();
+    st.entries = [{ id: 'e1', kind: 'anime', anilistId: 9253, title: 'Mía', scores: { historia: 9 }, plus: [], status: 'viendo', progress: 3, addedAt: 1 }];
+    const s = applyImport(st, [item(9253, { status: 'completado', progress: 24, score: 8 })], new Map([[9253, media(9253, 9253)]]), 5);
+    expect(s.entries).toHaveLength(1);
+    expect(s.entries[0]).toMatchObject({ id: 'e1', title: 'Mía', status: 'viendo', progress: 3, scores: { historia: 9 }, malId: 9253, quickScore: 8, cover: 'https://img/9253', total: 24 });
+  });
+
+  it('importar dos veces el mismo archivo no duplica', () => {
+    const items = [item(1), item(2), item(3, { kind: 'manga' })];
+    const once = applyImport(initialState(), items, new Map(), 5);
+    const twice = applyImport(once, items, new Map(), 6);
+    expect(twice.entries).toHaveLength(3);
+    const plan = planImport(once, items);
+    expect(plan.fresh).toHaveLength(0);
+    expect(plan.existing).toHaveLength(3);
+  });
+});

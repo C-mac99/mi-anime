@@ -16,6 +16,8 @@ export interface Rateable {
   id: string;
   scores: Record<string, ScoreValue>;
   plus: string[];
+  /** Nota rápida 1–10 (p. ej. la de MyAnimeList): cuenta solo si no hay criterios calificados. */
+  quickScore?: number;
 }
 
 export type EntryKind = 'anime' | 'manga';
@@ -24,6 +26,7 @@ export type Status = 'viendo' | 'completado' | 'pendiente' | 'pausa' | 'abandona
 export interface Entry extends Rateable {
   kind: EntryKind;
   anilistId?: number;
+  malId?: number;
   title: string;
   cover?: string;
   customCover?: string;
