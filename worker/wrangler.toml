@@ -1,0 +1,10 @@
+name = "mi-anime-api"
+main = "src/index.ts"
+compatibility_date = "2026-11-01"
+workers_dev = true
+
+[[d1_databases]]
+binding = "DB"
+database_name = "mi-anime"
+database_id = "1692c28a-d4ad-4bef-b4a5-a0d75ec67f1a"
+migrations_dir = "migrations"
