@@ -39,7 +39,10 @@ export function ScoreHero({ criteria, item, plusMult, rank, extra }: { criteria:
         <span className="grow" style={{ fontSize: 11, background: 'rgba(255,255,255,0.08)', borderRadius: 10, padding: '7px 10px' }}><span className="muted">Objetivo </span><b>{fmt(part('obj'))}</b></span>
         <span className="grow" style={{ fontSize: 11, background: 'rgba(255,255,255,0.08)', borderRadius: 10, padding: '7px 10px' }}><span className="muted">Personal </span><b>{fmt(part('pers'))}</b></span>
       </div>
-      {free.missing > 0 && <span className="muted" style={{ fontSize: 12 }}>Faltan {free.missing} criterio{free.missing > 1 ? 's' : ''} por calificar</span>}
+      {free.quick && item.quickScore ? (
+        <span className="muted" style={{ fontSize: 12 }}>Nota rápida de MyAnimeList: {item.quickScore} → {fmt(free.score)}. Califica cualquier criterio para reemplazarla.</span>
+      ) : free.missing > 0 && <span className="muted" style={{ fontSize: 12 }}>Faltan {free.missing} criterio{free.missing > 1 ? 's' : ''} por calificar</span>}
+      {!free.quick && item.quickScore ? <span className="muted" style={{ fontSize: 12 }}>Tu nota en MyAnimeList era {item.quickScore}</span> : null}
       {extra && <span className="muted" style={{ fontSize: 12 }}>{extra}</span>}
     </div>
   );

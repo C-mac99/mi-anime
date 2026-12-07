@@ -85,7 +85,7 @@ export interface Collection {
 }
 
 const entryItem = (e: Entry): CollectionItem => ({
-  id: e.id, scores: e.scores, plus: e.plus, name: e.title,
+  id: e.id, scores: e.scores, plus: e.plus, quickScore: e.quickScore, name: e.title,
   sub: [e.format, e.year].filter(Boolean).join(' · '),
   image: e.customCover || e.cover, href: `/obra/${e.id}`,
   provisional: e.status !== 'completado',

@@ -84,17 +84,17 @@ export function RankingView({ col, mode, onMode }: { col: Collection; mode: 'lis
   );
 }
 
-function RankList({ ranked }: { ranked: { item: CollectionItem; score: number; pos: number; tied: boolean }[] }) {
+function RankList({ ranked }: { ranked: { item: CollectionItem; score: number; pos: number; tied: boolean; quick: boolean }[] }) {
   if (!ranked.length) return null;
   return (
     <div className="card list" style={{ padding: '2px 14px' }}>
-      {ranked.map(({ item, score, pos, tied }) => (
+      {ranked.map(({ item, score, pos, tied, quick }) => (
         <Link key={item.id} to={item.href} className="row" style={{ padding: '10px 0' }}>
           <span style={{ width: 28, fontSize: 14, fontWeight: 800, color: pos <= 3 ? 'var(--acc)' : 'var(--mute)' }}>{pos}</span>
           <Cover src={item.image} name={item.name} w={40} h={56} radius={10} fontSize={11} />
           <div className="grow col" style={{ gap: 3 }}>
             <span className="ellipsis" style={{ fontSize: 14, fontWeight: 700 }}>{item.name}</span>
-            <span className="small muted ellipsis">{[item.sub, item.provisional ? 'provisional' : '', tied ? 'empate' : ''].filter(Boolean).join(' · ')}</span>
+            <span className="small muted ellipsis">{[item.sub, quick ? 'nota rápida' : item.provisional ? 'provisional' : '', tied ? 'empate' : ''].filter(Boolean).join(' · ')}</span>
           </div>
           <TierPill score={score} />
           <span style={{ width: 44, textAlign: 'right', fontSize: 15, fontWeight: 800 }}>{fmt(score)}</span>
@@ -104,7 +104,7 @@ function RankList({ ranked }: { ranked: { item: CollectionItem; score: number; p
   );
 }
 
-export function TierBoard({ ranked }: { ranked: { item: CollectionItem; score: number; tied: boolean }[] }) {
+export function TierBoard({ ranked }: { ranked: { item: CollectionItem; score: number; tied: boolean; quick: boolean }[] }) {
   const letters = [...new Set(TIERS.map((t) => t.letter))];
   const rows = letters.map((letter) => {
     const steps = TIERS.filter((t) => t.letter === letter);
@@ -126,11 +126,11 @@ export function TierBoard({ ranked }: { ranked: { item: CollectionItem; score: n
               <div className="row" style={{ gap: 6, alignItems: 'stretch' }} key={t.sym}>
                 <div className="sym" style={{ background: r.color + '33' }}>{t.sym}</div>
                 <div className="items">
-                  {items.map(({ item, score, tied }) => (
-                    <Link to={item.href} key={item.id} className="tile" title={`${item.name} · ${fmt(score)}`} style={{ background: 'var(--soft)' }}>
+                  {items.map(({ item, score, tied, quick }) => (
+                    <Link to={item.href} key={item.id} className="tile" title={`${item.name} · ${fmt(score)}${quick ? ' (nota rápida)' : ''}`} style={{ background: 'var(--soft)' }}>
                       <Cover src={item.image} name={item.name} w={50} h={70} radius={10} fontSize={12} />
                       {tied && <span className="tie" aria-label="empate">=</span>}
-                      <span className={'s' + (score >= 100 ? ' ex' : '')} style={{ position: 'absolute' }}>{fmt(score)}</span>
+                      <span className={'s' + (score >= 100 ? ' ex' : '') + (quick ? ' quick' : '')} style={{ position: 'absolute' }}>{quick ? '~' : ''}{fmt(score)}</span>
                     </Link>
                   ))}
                 </div>

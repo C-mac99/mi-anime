@@ -16,15 +16,19 @@ export interface ScoreResult {
   missing: number;
   /** Peso efectivo de cada criterio (0–1) para este elemento */
   effective: Record<string, number>;
+  /** true si el puntaje sale de la nota rápida (no hay ningún criterio calificado). */
+  quick: boolean;
 }
 
 export function computeScore(item: Rateable, criteria: Criterion[], opts: ScoreOptions): ScoreResult {
-  let num = 0, den = 0, missing = 0;
+  let num = 0, den = 0, missing = 0, rated = 0;
   const used: Record<string, number> = {};
   for (const c of criteria) {
     const v = item.scores[c.id];
     if (v === undefined) { if (!c.optional) missing++; continue; }
-    if (v === 'na' || opts.disabled?.has(c.id)) continue;
+    if (v === 'na') continue;
+    rated++;
+    if (opts.disabled?.has(c.id)) continue;
     const base = opts.weights?.[c.id] ?? c.weight;
     const w = base * (item.plus.includes(c.id) ? opts.plusMult : 1);
     if (w <= 0) continue;
@@ -34,7 +38,10 @@ export function computeScore(item: Rateable, criteria: Criterion[], opts: ScoreO
   }
   const effective: Record<string, number> = {};
   for (const k in used) effective[k] = used[k] / den;
-  return { score: den ? (num / den) * 10 : null, missing, effective };
+  if (rated === 0 && item.quickScore && item.quickScore > 0) {
+    return { score: item.quickScore * 10, missing, effective, quick: true };
+  }
+  return { score: den ? (num / den) * 10 : null, missing, effective, quick: false };
 }
 
 export const fmt = (n: number | null | undefined) => (n === null || n === undefined ? '—' : n.toFixed(1));
@@ -44,7 +51,7 @@ export const prefKey = (col: string, a: string, b: string) => {
   return `${col}:${x}|${y}`;
 };
 
-export interface Ranked<T> { item: T; score: number; pos: number; tied: boolean }
+export interface Ranked<T> { item: T; score: number; pos: number; tied: boolean; quick: boolean }
 
 const EPS = 1e-9;
 
@@ -52,11 +59,11 @@ const EPS = 1e-9;
 export function rankItems<T extends Rateable>(
   items: T[], criteria: Criterion[], opts: ScoreOptions, col: string, prefs: Record<string, string>,
 ): { ranked: Ranked<T>[]; unrated: T[]; ties: [T, T][] } {
-  const scored: { item: T; score: number }[] = [];
+  const scored: { item: T; score: number; quick: boolean }[] = [];
   const unrated: T[] = [];
   for (const it of items) {
     const r = computeScore(it, criteria, opts);
-    if (r.score === null) unrated.push(it); else scored.push({ item: it, score: r.score });
+    if (r.score === null) unrated.push(it); else scored.push({ item: it, score: r.score, quick: r.quick });
   }
   scored.sort((a, b) => {
     if (Math.abs(a.score - b.score) > EPS) return b.score - a.score;
@@ -71,7 +78,7 @@ export function rankItems<T extends Rateable>(
     const tiedPrev = !!prev && Math.abs(prev.score - s.score) <= EPS;
     const tiedNext = !!next && Math.abs(next.score - s.score) <= EPS;
     if (tiedNext && !prefs[prefKey(col, s.item.id, next.item.id)]) ties.push([s.item, next.item]);
-    return { item: s.item, score: s.score, pos: i + 1, tied: tiedPrev || tiedNext };
+    return { item: s.item, score: s.score, pos: i + 1, tied: tiedPrev || tiedNext, quick: s.quick };
   });
   return { ranked, unrated, ties };
 }

@@ -21,7 +21,7 @@ export default function ListPage() {
   const shown = useMemo(() => mine
     .filter((e) => status === 'todos' || e.status === status)
     .filter((e) => !q || e.title.toLowerCase().includes(q.toLowerCase()))
-    .map((e) => ({ e, s: computeScore(e, crit, { over: true, plusMult: state.settings.plusMult }).score }))
+    .map((e) => { const r = computeScore(e, crit, { over: true, plusMult: state.settings.plusMult }); return { e, s: r.score, quick: r.quick }; })
     .sort((a, b) => ORDER.indexOf(a.e.status) - ORDER.indexOf(b.e.status) || (b.s ?? -1) - (a.s ?? -1) || b.e.addedAt - a.e.addedAt),
   [mine, status, q, crit, state.settings.plusMult]);
 
@@ -48,7 +48,7 @@ export default function ListPage() {
         </Empty>
       )}
       <div className="col" style={{ gap: 12 }}>
-        {shown.map(({ e, s }) => (
+        {shown.map(({ e, s, quick }) => (
           <Link key={e.id} to={`/obra/${e.id}`} className="card entry">
             <Cover src={e.customCover || e.cover} name={e.title} w={56} h={78} />
             <div className="grow col" style={{ gap: 6 }}>
@@ -60,7 +60,7 @@ export default function ListPage() {
               </div>
             </div>
             <div className="scorebox">
-              <b>{fmt(s)}</b>
+              <b>{quick ? '~' : ''}{fmt(s)}</b>
               {s !== null && <TierPill score={s} />}
             </div>
           </Link>
