@@ -1,3 +1,4 @@
+import { Link } from 'react-router-dom';
 import { useState } from 'react';
 import { normalize, useStore } from '../lib/store';
 import { defaultAnimeCriteria, defaultMangaCriteria, defaultWaifuCriteria, initialState } from '../lib/defaults';
@@ -67,6 +68,13 @@ export default function Settings() {
           <div className="stepper"><button aria-label="Menos" onClick={() => setting('plusMult', -0.5, 1, 5)}>−</button><span className="v">×{state.settings.plusMult}</span><button aria-label="Más" onClick={() => setting('plusMult', 0.5, 1, 5)}>+</button></div>
         </div>
       </div>
+
+      <h2 style={{ padding: '0 4px', marginTop: 8 }}>Importar</h2>
+      <Link to="/importar" className="card row" style={{ padding: 14, gap: 12 }}>
+        <span className="icon-btn acc" style={{ width: 40, height: 40 }}><Icon name="upload" size={18} /></span>
+        <div className="grow col" style={{ gap: 2 }}><b style={{ fontSize: 14 }}>Importar de MyAnimeList</b><span className="small muted">Trae tu lista de anime y manga con tus notas</span></div>
+        <Icon name="next" size={18} />
+      </Link>
 
       <h2 style={{ padding: '0 4px', marginTop: 8 }}>Respaldo</h2>
       <p className="small muted" style={{ margin: '0 4px' }}>Con la cuenta conectada tus datos viven en la nube. Igual puedes descargar un respaldo en archivo cuando quieras.</p>
