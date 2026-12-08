@@ -20,6 +20,7 @@ import AddListItem from './pages/AddListItem';
 import ListItemDetail from './pages/ListItemDetail';
 import Settings from './pages/Settings';
 import ImportMal from './pages/ImportMal';
+import Duels from './pages/Duels';
 
 const TABS: [string, string, string][] = [
   ['/', 'Inicio', 'home'],
@@ -56,6 +57,7 @@ function Shell() {
         <Route path="/tiers/:id/item/:itemId" element={<ListItemDetail />} />
         <Route path="/ajustes" element={<Settings />} />
         <Route path="/importar" element={<ImportMal />} />
+        <Route path="/duelos" element={<Duels />} />
         <Route path="*" element={<Home />} />
       </Routes>
       {TAB_PATHS.includes(loc.pathname) && (
