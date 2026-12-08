@@ -243,3 +243,36 @@ export async function fetchRelations(
   }
   return out;
 }
+
+export interface MediaCharacter { id: number; name: string; image?: string; gender: string | null; role: string }
+export interface MediaDetails { characters: MediaCharacter[]; related: { relation: string; media: MediaResult }[] }
+
+const ROLE: Record<string, string> = { MAIN: 'Principal', SUPPORTING: 'Secundario', BACKGROUND: 'De fondo' };
+const RELATION: Record<string, string> = {
+  SEQUEL: 'Secuela', PREQUEL: 'Precuela', PARENT: 'Historia principal', SIDE_STORY: 'Historia paralela',
+  SPIN_OFF: 'Spin-off', ALTERNATIVE: 'Versión alternativa', ADAPTATION: 'Adaptación', SOURCE: 'Original',
+  SUMMARY: 'Resumen', COMPILATION: 'Compilación', CONTAINS: 'Contiene', CHARACTER: 'Comparte personajes', OTHER: 'Otra',
+};
+export const relationLabel = (t: string) => RELATION[t] ?? 'Relacionada';
+
+/** Por defecto se muestran femeninas y las de género desconocido (pueden ser waifus). */
+export const visibleCharacters = (cs: MediaCharacter[], onlyFemale: boolean) => (onlyFemale ? cs.filter((c) => c.gender !== 'Male') : cs);
+
+/** Personajes y obras relacionadas de una obra de AniList, en una sola consulta. */
+export async function fetchMediaDetails(anilistId: number): Promise<MediaDetails> {
+  const q = `query ($id: Int) { Media(id: $id) {
+    characters(perPage: 25, sort: [ROLE, FAVOURITES_DESC]) { edges { role node { id name { full } image { large } gender } } }
+    relations { edges { relationType node { id type format episodes chapters seasonYear startDate { year } genres
+      title { romaji english userPreferred } coverImage { extraLarge large color } studios(isMain: true) { nodes { name } } } } }
+  } }`;
+  type R = { Media: { characters: { edges: any[] }; relations: { edges: any[] } } };
+  const d = await gql<R>(q, { id: anilistId });
+  return {
+    characters: (d.Media.characters?.edges ?? []).map((e) => ({
+      id: e.node.id, name: e.node.name?.full ?? '', image: e.node.image?.large ?? undefined,
+      gender: e.node.gender ?? null, role: ROLE[e.role] ?? e.role,
+    })),
+    related: (d.Media.relations?.edges ?? []).filter((e) => e.node?.type === 'ANIME' || e.node?.type === 'MANGA')
+      .map((e) => ({ relation: relationLabel(e.relationType), media: toMedia(e.node) })),
+  };
+}

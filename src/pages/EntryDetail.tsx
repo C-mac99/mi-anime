@@ -7,6 +7,7 @@ import { BackBar, Cover, Empty, Icon } from '../components/ui';
 import { RatingEditor, ScoreHero } from '../components/RatingEditor';
 import { RankHistory } from '../components/RankHistory';
 import { FranchiseCard } from '../components/FranchiseCard';
+import { MediaExtras } from '../components/MediaExtras';
 
 export default function EntryDetail() {
   const { id = '' } = useParams();
@@ -71,6 +72,8 @@ export default function EntryDetail() {
           <RatingEditor criteria={crit} item={e} overMax={state.settings.overMax} underMin={state.settings.underMin} plusMult={state.settings.plusMult} onChange={(scores, plus) => set({ scores, plus })} />
         </>
       )}
+
+      <MediaExtras e={e} />
 
       <button className="btn danger" onClick={() => {
         if (!confirm(`¿Borrar ${e.title} de tu lista?`)) return;
