@@ -94,6 +94,8 @@ export interface Character extends Rateable {
 
 export interface ListItem extends Rateable {
   name: string;
+  /** Vinculado a una waifu: comparte su foto y nombre. */
+  characterId?: string;
   subtitle?: string;
   image?: string;
   customImage?: string;

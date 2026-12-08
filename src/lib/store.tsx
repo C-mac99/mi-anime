@@ -103,9 +103,9 @@ const charItem = (c: Character): CollectionItem => ({
   id: c.id, scores: c.scores, plus: c.plus, quickScore: c.quickScore, quickRank: c.quickRank, name: c.name, sub: c.origin,
   image: c.customImage || c.image, href: `/personaje/${c.id}`,
 });
-const listItem = (l: CustomList, i: ListItem): CollectionItem => ({
+const listItem = (l: CustomList, i: ListItem, ch?: Character): CollectionItem => ({
   id: i.id, scores: i.scores, plus: i.plus, name: i.name, sub: i.subtitle ?? '',
-  image: i.customImage || i.image, href: `/tiers/${l.id}/item/${i.id}`,
+  image: i.customImage || (ch ? ch.customImage || ch.image : undefined) || i.image, href: `/tiers/${l.id}/item/${i.id}`,
 });
 
 export function getCollection(state: AppState, key: string): Collection | null {
@@ -138,7 +138,8 @@ function rawCollection(state: AppState, key: string): Collection | null {
   if (key.startsWith('list:')) {
     const l = state.lists.find((x) => x.id === key.slice(5));
     if (!l) return null;
-    return { key, name: l.name, criteria: l.criteria, items: l.items.map((i) => listItem(l, i)), rateHref: (id) => `/tiers/${l.id}/item/${id}` };
+    const chars = new Map(state.characters.map((c) => [c.id, c]));
+    return { key, name: l.name, criteria: l.criteria, items: l.items.map((i) => listItem(l, i, i.characterId ? chars.get(i.characterId) : undefined)), rateHref: (id) => `/tiers/${l.id}/item/${id}` };
   }
   return null;
 }

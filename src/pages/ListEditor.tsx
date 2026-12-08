@@ -4,6 +4,7 @@ import { dropPrefs, uid, useStore } from '../lib/store';
 import type { Criterion } from '../lib/types';
 import { BackBar, Icon } from '../components/ui';
 import { CriteriaEditor } from '../components/CriteriaEditor';
+import { TemplatePicker } from '../components/TemplatePicker';
 
 const starter = (): Criterion[] => [
   { id: uid(), name: 'Calidad', group: 'obj', weight: 40, optional: false },
@@ -33,6 +34,7 @@ export default function ListEditor() {
   return (
     <div className="page sub">
       <BackBar title={existing ? 'Editar tier list' : 'Nueva tier list'} />
+      {!existing && <TemplatePicker />}
       <label className="lbl">Nombre<input className="field" autoFocus={!existing} value={name} onChange={(e) => setName(e.target.value)} placeholder="Ej. Mejores villanos" /></label>
       <h2 style={{ fontSize: 15, padding: '0 4px' }}>Criterios y pesos</h2>
       <CriteriaEditor criteria={criteria} onChange={setCriteria} />
