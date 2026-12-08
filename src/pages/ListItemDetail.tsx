@@ -1,4 +1,4 @@
-import { useNavigate, useParams } from 'react-router-dom';
+import { Link, useNavigate, useParams } from 'react-router-dom';
 import { dropPrefs, getCollection, patchListItem, rankCollection, useStore } from '../lib/store';
 import { pickImage } from '../lib/image';
 import { BackBar, Cover, Empty, Icon } from '../components/ui';
@@ -30,6 +30,7 @@ export default function ListItemDetail() {
         </div>
       </div>
       <ScoreHero criteria={list.criteria} item={item} plusMult={state.settings.plusMult} rank={rank} />
+      <Link to={`/comparar?col=${encodeURIComponent('list:' + list.id)}&ids=${item.id}&pick=1`} className="btn small"><Icon name="rank" size={16} />Comparar con…</Link>
       <RankHistory colKey={"list:" + list.id} id={item.id} />
       <RatingEditor criteria={list.criteria} item={item} overMax={state.settings.overMax} underMin={state.settings.underMin} plusMult={state.settings.plusMult} onChange={(scores, plus) => set({ scores, plus })} />
       <button className="btn danger" onClick={() => {

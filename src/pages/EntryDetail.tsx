@@ -1,4 +1,4 @@
-import { useNavigate, useParams } from 'react-router-dom';
+import { Link, useNavigate, useParams } from 'react-router-dom';
 import { dropPrefs, getCollection, patchEntry, rankCollection, useStore } from '../lib/store';
 import { STATUS_LABEL } from '../lib/defaults';
 import { pickImage } from '../lib/image';
@@ -63,6 +63,7 @@ export default function EntryDetail() {
       ) : (
         <>
           <ScoreHero criteria={crit} item={e} plusMult={state.settings.plusMult} rank={rank} extra={e.status !== 'completado' ? `Calificación provisional (${STATUS_LABEL[e.status].toLowerCase()})` : undefined} />
+          <Link to={`/comparar?col=${encodeURIComponent(e.kind)}&ids=${e.id}&pick=1`} className="btn small"><Icon name="rank" size={16} />Comparar con…</Link>
           <RankHistory colKey={e.kind} id={e.id} />
           <RatingEditor criteria={crit} item={e} overMax={state.settings.overMax} underMin={state.settings.underMin} plusMult={state.settings.plusMult} onChange={(scores, plus) => set({ scores, plus })} />
         </>

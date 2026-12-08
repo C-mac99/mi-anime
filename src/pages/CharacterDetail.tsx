@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react';
-import { useNavigate, useParams } from 'react-router-dom';
+import { Link, useNavigate, useParams } from 'react-router-dom';
 import { dropPrefs, getCollection, patchCharacter, rankCollection, useStore } from '../lib/store';
 import { ORIGIN_LABEL, plusLabels } from '../lib/defaults';
 import { isUrl, pickImage } from '../lib/image';
@@ -46,6 +46,7 @@ export default function CharacterDetail() {
       </div>
 
       <ScoreHero criteria={crit} item={ch} plusMult={state.settings.plusMult} rank={rank} />
+      <Link to={`/comparar?col=${encodeURIComponent('waifu')}&ids=${ch.id}&pick=1`} className="btn small"><Icon name="rank" size={16} />Comparar con…</Link>
       <RankHistory colKey="waifu" id={ch.id} />
       <RatingEditor criteria={crit} item={ch} overMax={state.settings.overMax} underMin={state.settings.underMin} plusMult={state.settings.plusMult} objLabel="Como personaje" hints={hints} onChange={(scores, plus) => set({ scores, plus })} />
 
