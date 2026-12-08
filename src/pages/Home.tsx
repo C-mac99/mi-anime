@@ -69,7 +69,10 @@ export default function Home() {
           <p style={{ margin: 0 }}>{new Date().toLocaleDateString('es', { month: 'long', year: 'numeric' })}</p>
           <h1>Mi resumen</h1>
         </div>
-        <Link to="/ajustes" className="icon-btn" aria-label="Ajustes"><Icon name="gear" /></Link>
+        <div className="row" style={{ gap: 8 }}>
+          <Link to="/estadisticas" className="icon-btn" aria-label="Estadísticas"><Icon name="rank" /></Link>
+          <Link to="/ajustes" className="icon-btn" aria-label="Ajustes"><Icon name="gear" /></Link>
+        </div>
       </div>
 
       <div className="grid3">
