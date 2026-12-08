@@ -6,6 +6,8 @@ import type { Status } from '../lib/types';
 import { BackBar, Cover, Empty, Icon } from '../components/ui';
 import { RatingEditor, ScoreHero } from '../components/RatingEditor';
 import { RankHistory } from '../components/RankHistory';
+import { progressPatch, statusPatch } from '../lib/entryStatus';
+import { dayKey } from '../lib/history';
 import { FranchiseCard } from '../components/FranchiseCard';
 import { MediaExtras } from '../components/MediaExtras';
 
@@ -21,14 +23,9 @@ export default function EntryDetail() {
   const rank = rankCollection(state, col).ranked.find((r) => r.item.id === e.id)?.pos;
   const set = (patch: Parameters<typeof patchEntry>[2]) => update((s) => patchEntry(s, e.id, patch));
   const unit = e.kind === 'anime' ? 'Episodio' : 'Capítulo';
-  const setProgress = (p: number) => {
-    const progress = Math.max(0, e.total ? Math.min(e.total, p) : p);
-    const patch: Parameters<typeof patchEntry>[2] = { progress };
-    if (e.total && progress === e.total && e.status === 'viendo') patch.status = 'completado';
-    if (progress > 0 && e.status === 'pendiente') patch.status = 'viendo';
-    set(patch);
-  };
-  const setStatus = (status: Status) => set({ status, progress: status === 'completado' && e.total ? e.total : e.progress });
+  const today = dayKey(new Date());
+  const setProgress = (p: number) => set(progressPatch(e, p, today));
+  const setStatus = (status: Status) => set(statusPatch(e, status, today));
 
   return (
     <div className="page sub">
@@ -50,6 +47,11 @@ export default function EntryDetail() {
         {(['viendo', 'completado', 'pendiente', 'pausa', 'abandonado'] as Status[]).map((s) => (
           <button key={s} className={'chip' + (e.status === s ? ' on' : '')} onClick={() => setStatus(s)}>{STATUS_LABEL[s]}</button>
         ))}
+      </div>
+
+      <div className="grid2">
+        <label className="lbl">Empezado<input className="field" type="date" value={e.startedAt ?? ''} max={today} onChange={(x) => set({ startedAt: x.target.value || undefined })} /></label>
+        <label className="lbl">Terminado<input className="field" type="date" value={e.completedAt ?? ''} max={today} onChange={(x) => set({ completedAt: x.target.value || undefined })} /></label>
       </div>
 
       <FranchiseCard e={e} />

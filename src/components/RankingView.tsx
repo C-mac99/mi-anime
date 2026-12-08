@@ -1,4 +1,5 @@
-import { useEffect, useMemo, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
+import { exportNode } from '../lib/exportImage';
 import { Link } from 'react-router-dom';
 import { TIERS, tierInk, tierOf, type TierStep } from '../lib/defaults';
 import { baselineFor, dayKey, movementOf, type Movement } from '../lib/history';
@@ -7,7 +8,7 @@ import { rankCollection, useStore, type Collection, type CollectionItem } from '
 import { obraItems } from '../lib/franchise';
 import type { EntryKind } from '../lib/types';
 import type { Criterion } from '../lib/types';
-import { Cover, Empty, Icon, Seg, Sheet, Switch, TierPill } from './ui';
+import { Cover, Empty, Icon, Seg, Sheet, Switch, TierPill, useToast } from './ui';
 
 interface View {
   preset: string;
@@ -46,6 +47,17 @@ export function RankingView({ col: baseCol, mode, onMode, obra }: { col: Collect
   const viewKey = obra ? baseCol.key + ':obra' : baseCol.key;
   const [view, setView] = useView(viewKey);
   const [sheet, setSheet] = useState(false);
+  const boardRef = useRef<HTMLDivElement>(null);
+  const [saving, setSaving] = useState(false);
+  const [toast, show] = useToast();
+  const saveImage = async () => {
+    setSaving(true);
+    await new Promise((r) => setTimeout(r, 50)); // deja que aparezca el título dentro de la imagen
+    try {
+      const r = await exportNode(boardRef.current!, `${col.name.toLowerCase().replace(/\s+/g, '-')}-${mode}.png`);
+      show(r === 'shared' ? 'Listo para compartir' : 'Imagen descargada');
+    } catch { show('No se pudo crear la imagen'); } finally { setSaving(false); }
+  };
 
   const opts = useMemo<ScoreOptions>(() => ({
     over: view.over, under: view.under, plusMult: state.settings.plusMult,
@@ -73,6 +85,7 @@ export function RankingView({ col: baseCol, mode, onMode, obra }: { col: Collect
     <>
       <div className="row" style={{ gap: 8 }}>
         <div className="grow"><Seg compact value={mode} onChange={onMode} options={[['lista', 'Lista'], ['tiers', 'Tiers']]} /></div>
+        <button className="icon-btn" aria-label="Guardar como imagen" disabled={saving || !ranked.length} onClick={saveImage}>{saving ? <div className="spinner" /> : <Icon name="download" />}</button>
         <button className="icon-btn acc" aria-label="Ajustar ranking" onClick={() => setSheet(true)}><Icon name="sliders" /></button>
       </div>
       <div className="chips">
@@ -91,7 +104,11 @@ export function RankingView({ col: baseCol, mode, onMode, obra }: { col: Collect
         ))}
       </div>
 
-      {mode === 'lista' ? <RankList ranked={ranked} moves={moves} /> : <TierBoard ranked={ranked} moves={moves} />}
+      <div ref={boardRef} className="col" style={{ gap: 10, background: 'var(--bg)', borderRadius: 16 }}>
+        {saving && <div className="row between" style={{ padding: '8px 4px 0' }}><b style={{ fontSize: 18 }}>{col.name}{view.preset !== 'general' ? ` · ${presets.find(([id]) => id === view.preset)?.[1] ?? 'Personalizado'}` : ''}</b><span className="small muted">Mi Anime</span></div>}
+        {mode === 'lista' ? <RankList ranked={ranked} moves={moves} /> : <TierBoard ranked={ranked} moves={moves} />}
+      </div>
+      {toast}
 
       {unrated.length > 0 && (
         <div className="col">

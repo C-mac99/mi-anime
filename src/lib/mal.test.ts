@@ -38,3 +38,13 @@ describe('parseMalXml', () => {
     expect(() => parseMalXml('no es xml')).toThrow('Ese archivo no parece una exportación de MyAnimeList');
   });
 });
+
+describe('fechas de MAL', () => {
+  it('trae fecha de inicio y de fin (0000-00-00 = sin fecha)', () => {
+    const xml = `<myanimelist><anime><series_animedb_id>1</series_animedb_id><series_title>A</series_title><my_watched_episodes>1</my_watched_episodes><my_score>0</my_score><my_status>Completed</my_status><my_start_date>2024-03-02</my_start_date><my_finish_date>2024-04-10</my_finish_date></anime>
+      <anime><series_animedb_id>2</series_animedb_id><series_title>B</series_title><my_watched_episodes>0</my_watched_episodes><my_score>0</my_score><my_status>Plan to Watch</my_status><my_start_date>0000-00-00</my_start_date><my_finish_date>0000-00-00</my_finish_date></anime></myanimelist>`;
+    const [a, b] = parseMalXml(xml);
+    expect([a.startedAt, a.completedAt]).toEqual(['2024-03-02', '2024-04-10']);
+    expect([b.startedAt, b.completedAt]).toEqual([undefined, undefined]);
+  });
+});

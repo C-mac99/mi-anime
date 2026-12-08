@@ -136,3 +136,13 @@ describe('fetchRelations', () => {
     expect(map.get(1)).toEqual([1001, 3001]);
   });
 });
+
+describe('applyImport con fechas', () => {
+  it('guarda las fechas en obras nuevas y completa las que faltan en las existentes', () => {
+    const st = initialState();
+    st.entries = [{ id: 'e1', kind: 'anime', malId: 5, title: 'Mía', scores: {}, plus: [], status: 'completado', progress: 1, addedAt: 1, completedAt: '2023-01-01' }];
+    const s = applyImport(st, [item(1, { startedAt: '2024-01-01', completedAt: '2024-02-01' }), item(5, { startedAt: '2022-12-01', completedAt: '2022-12-31' })], new Map(), 5);
+    expect(s.entries.find((e) => e.malId === 1)).toMatchObject({ startedAt: '2024-01-01', completedAt: '2024-02-01' });
+    expect(s.entries.find((e) => e.malId === 5)).toMatchObject({ startedAt: '2022-12-01', completedAt: '2023-01-01' });
+  });
+});

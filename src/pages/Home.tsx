@@ -84,6 +84,15 @@ export default function Home() {
         ))}
       </div>
 
+      <Link to="/wrapped" className="card row" style={{ padding: '12px 14px', gap: 12, background: 'var(--hero)' }}>
+        <span style={{ fontSize: 22, fontWeight: 800, color: '#fff' }}>{new Date().getFullYear()}</span>
+        <div className="grow col" style={{ gap: 2 }}>
+          <span style={{ fontSize: 14, fontWeight: 800, color: '#fff' }}>Tu Wrapped del año</span>
+          <span className="small" style={{ color: 'var(--heroMute)' }}>Tu año en anime y waifus</span>
+        </div>
+        <span style={{ color: '#fff' }}><Icon name="next" /></span>
+      </Link>
+
       {ties.length > 0 && (
         <Link to="/desempate" className="card row" style={{ padding: '12px 14px', gap: 12 }}>
           <span className="tag" style={{ width: 36, height: 36, borderRadius: 11, justifyContent: 'center', padding: 0 }}>VS</span>

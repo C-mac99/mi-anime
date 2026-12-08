@@ -43,6 +43,9 @@ export interface Entry extends Rateable {
   total?: number;
   progress: number;
   status: Status;
+  /** Fechas AAAA-MM-DD en que empezaste y terminaste. */
+  startedAt?: string;
+  completedAt?: string;
   genres?: string[];
   studio?: string;
   addedAt: number;

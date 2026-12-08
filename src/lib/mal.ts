@@ -10,6 +10,8 @@ export interface MalItem {
   status: Status;
   /** Nota de MAL 1–10; 0 = sin nota. */
   score: number;
+  startedAt?: string;
+  completedAt?: string;
 }
 
 const STATUS: Record<string, Status> = {
@@ -18,6 +20,9 @@ const STATUS: Record<string, Status> = {
   // Exportaciones antiguas usan números.
   '1': 'viendo', '2': 'completado', '3': 'pausa', '4': 'abandonado', '6': 'pendiente',
 };
+
+/** MAL usa 0000-00-00 (o partes en 00) para "sin fecha". */
+const date = (s: string) => (/^\d{4}-\d{2}-\d{2}$/.test(s) && !s.startsWith('0000') && !s.includes('-00') ? s : undefined);
 
 const NOT_MAL = 'Ese archivo no parece una exportación de MyAnimeList';
 
@@ -42,6 +47,8 @@ export function parseMalXml(xml: string): MalItem[] {
       progress: num(el, isAnime ? 'my_watched_episodes' : 'my_read_chapters'),
       status: STATUS[txt(el, 'my_status').toLowerCase()] ?? 'pendiente',
       score: Math.max(0, Math.min(10, num(el, 'my_score'))),
+      startedAt: date(txt(el, 'my_start_date')),
+      completedAt: date(txt(el, 'my_finish_date')),
     });
   }
   return out;

@@ -36,6 +36,8 @@ export function applyImport(state: AppState, items: MalItem[], media: Map<number
         total: prev.total ?? m?.total ?? it.total,
         genres: prev.genres?.length ? prev.genres : m?.genres.slice(0, 3),
         studio: prev.studio ?? m?.studio,
+        startedAt: prev.startedAt ?? it.startedAt,
+        completedAt: prev.completedAt ?? it.completedAt,
       };
       continue;
     }
@@ -46,6 +48,7 @@ export function applyImport(state: AppState, items: MalItem[], media: Map<number
       total: m?.total ?? it.total, progress: it.progress, status: it.status,
       genres: m?.genres.slice(0, 3), studio: m?.studio,
       scores: {}, plus: [], quickScore: quick, addedAt: now,
+      startedAt: it.startedAt, completedAt: it.completedAt,
     });
   }
   return { ...state, entries };
