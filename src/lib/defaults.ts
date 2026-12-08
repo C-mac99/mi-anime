@@ -48,9 +48,9 @@ export interface TierStep { letter: string; sym: string; min: number; color: str
 
 /** Ordenado de mayor a menor. */
 export const TIERS: TierStep[] = [
-  { letter: 'EX', sym: '+', min: 100, color: '#B3123F' },
+  { letter: 'EX+', sym: '•', min: 100, color: '#F5F1F2' },
   { letter: 'EX', sym: '•', min: 100, color: '#B3123F' },
-  { letter: 'EX', sym: '−', min: 100, color: '#B3123F' },
+  { letter: 'EX−', sym: '•', min: 100, color: '#6E1230' },
   { letter: 'S', sym: '+', min: 97, color: '#E5484D' },
   { letter: 'S', sym: '•', min: 94, color: '#E5484D' },
   { letter: 'S', sym: '−', min: 90, color: '#E5484D' },
@@ -72,10 +72,10 @@ export const EX_TOP = 10;
 /** Tier de un puntaje. Sobre 100 decide el puesto en el ranking: 1–3 EX+, 4–10 EX, resto EX−. */
 export const tierOf = (score: number, pos?: number): TierStep => {
   if (score >= 100) {
-    const sym = pos === undefined ? '•' : pos <= EX_PLUS_TOP ? '+' : pos <= EX_TOP ? '•' : '−';
-    return TIERS.find((t) => t.letter === 'EX' && t.sym === sym)!;
+    const letter = pos === undefined ? 'EX' : pos <= EX_PLUS_TOP ? 'EX+' : pos <= EX_TOP ? 'EX' : 'EX−';
+    return TIERS.find((t) => t.letter === letter)!;
   }
-  return TIERS.find((t) => t.letter !== 'EX' && score >= t.min)!;
+  return TIERS.find((t) => !t.letter.startsWith('EX') && score >= t.min)!;
 };
 export const tierLabel = (score: number, pos?: number) => {
   const t = tierOf(score, pos);
@@ -92,3 +92,12 @@ export const ORIGIN_LABEL: Record<string, string> = { anime: 'Anime', manga: 'Ma
 export const PALETTE = ['#3B2A33', '#2E3442', '#3A3326', '#2C3A30', '#3B2C40', '#40302A', '#2F3236'];
 export const paletteFor = (s: string) => PALETTE[[...s].reduce((a, ch) => a + ch.charCodeAt(0), 0) % PALETTE.length];
 export const initials = (s: string) => s.replace(/[^\p{L}\p{N} ]/gu, ' ').trim().split(/\s+/).slice(0, 2).map((w) => w[0]).join('').toUpperCase() || '?';
+
+/** Texto claro u oscuro según el color del tier. */
+export const tierInk = (t: TierStep) => (t.letter === 'EX+' ? '#18181B' : t.letter.startsWith('EX') || t.letter === 'NEG' ? '#fff' : '#18181B');
+
+/** Etiquetas de los criterios con Plus: Diseño se muestra como "Belleza+". */
+export function plusLabels(criteria: Criterion[], plus: string[]): string[] {
+  return plus.map((id) => criteria.find((c) => c.id === id)).filter((c): c is Criterion => !!c)
+    .map((c) => (c.id === 'diseno' ? 'Belleza+' : c.name + '+'));
+}

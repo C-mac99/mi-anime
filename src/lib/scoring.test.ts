@@ -77,12 +77,25 @@ describe('EX por puesto', () => {
     expect(tierLabel(101, 4)).toBe('EX');
     expect(tierLabel(130, 10)).toBe('EX');
     expect(tierLabel(130, 11)).toBe('EX−');
-    expect(tierOf(130, 2).sym).toBe('+');
+    expect(tierOf(130, 2).letter).toBe('EX+');
+    expect(tierOf(130, 5).letter).toBe('EX');
+    expect(tierOf(130, 12).letter).toBe('EX−');
+    expect(tierOf(130, 2).color.toUpperCase()).toBe('#F5F1F2');
   });
 
   it('sin puesto conocido se muestra como EX; bajo 100 no cambia nada', async () => {
     const { tierLabel } = await import('./defaults');
     expect(tierLabel(120)).toBe('EX');
     expect(tierLabel(98, 1)).toBe('S+');
+  });
+});
+
+describe('etiquetas Plus', () => {
+  it('Plus en Diseño se llama Belleza+; los demás llevan el nombre del criterio', async () => {
+    const { plusLabels } = await import('./defaults');
+    const crit = [{ id: 'diseno', name: 'Diseño', group: 'obj' as const, weight: 20, optional: false }, { id: 'personalidad', name: 'Personalidad', group: 'obj' as const, weight: 15, optional: false }];
+    expect(plusLabels(crit, ['diseno'])).toEqual(['Belleza+']);
+    expect(plusLabels(crit, ['personalidad', 'diseno'])).toEqual(['Personalidad+', 'Belleza+']);
+    expect(plusLabels(crit, ['borrado'])).toEqual([]);
   });
 });

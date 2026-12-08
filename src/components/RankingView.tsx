@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useState } from 'react';
 import { Link } from 'react-router-dom';
-import { TIERS, tierOf, type TierStep } from '../lib/defaults';
+import { TIERS, tierInk, tierOf, type TierStep } from '../lib/defaults';
 import { fmt } from '../lib/scoring';
 import { rankCollection, useStore, type Collection, type CollectionItem } from '../lib/store';
 import type { Criterion } from '../lib/types';
@@ -96,7 +96,7 @@ function RankList({ ranked }: { ranked: { item: CollectionItem; score: number; p
           <Cover src={item.image} name={item.name} w={40} h={56} radius={10} fontSize={11} />
           <div className="grow col" style={{ gap: 3 }}>
             <span className="ellipsis" style={{ fontSize: 14, fontWeight: 700 }}>{item.name}</span>
-            <span className="small muted ellipsis">{[item.sub, quick ? 'nota rápida' : item.provisional ? 'provisional' : '', tied ? 'empate' : ''].filter(Boolean).join(' · ')}</span>
+            <span className="small muted ellipsis">{[item.sub, ...(item.badges ?? []), quick ? 'nota rápida' : item.provisional ? 'provisional' : '', tied ? 'empate' : ''].filter(Boolean).join(' · ')}</span>
           </div>
           <TierPill score={score} pos={pos} />
           <span style={{ width: 44, textAlign: 'right', fontSize: 15, fontWeight: 800 }}>{fmt(score)}</span>
@@ -122,10 +122,10 @@ export function TierBoard({ ranked }: { ranked: { item: CollectionItem; score: n
     <div className="col" style={{ gap: 10 }}>
       {rows.map((r) => (
         <div className="tier" key={r.letter}>
-          <div className="letter" style={{ background: r.color, color: r.letter.length > 1 ? '#fff' : '#18181B', fontSize: r.letter.length > 1 ? 16 : 26 }}>{r.letter}</div>
+          <div className={'letter' + (r.letter === 'EX+' ? ' premium' : '')} style={{ background: r.color, color: tierInk(r.subs[0].t), fontSize: r.letter.length > 1 ? 16 : 26 }}>{r.letter}</div>
           <div className="grow col" style={{ gap: 6 }}>
             {r.subs.map(({ t, items }) => {
-              const big = t.letter === 'EX' && t.sym === '+';
+              const big = t.letter === 'EX+';
               return (
                 <div className="row" style={{ gap: 6, alignItems: 'stretch' }} key={t.sym}>
                   <div className="sym" style={{ background: r.color + '33' }}>{t.sym === '•' ? '•' : t.sym}</div>
@@ -134,7 +134,8 @@ export function TierBoard({ ranked }: { ranked: { item: CollectionItem; score: n
                       <Link to={item.href} key={item.id} className={'tile' + (big ? ' big' : '')} title={`#${pos} ${item.name} · ${fmt(score)}${quick ? ' (nota rápida)' : ''}`} style={{ background: 'var(--soft)' }}>
                         <Cover src={item.image} name={item.name} w={big ? 76 : 50} h={big ? 106 : 70} radius={big ? 12 : 10} fontSize={big ? 15 : 12} />
                         {big && <span className="rank">{pos}</span>}
-                        {tied && <span className="tie" aria-label="empate">=</span>}
+                        {!!item.badges?.length && <span className="badge" title={item.badges.join(' · ')}>{item.badges[0] === 'Belleza+' ? 'B+' : item.badges[0][0] + '+'}</span>}
+                        {tied && <span className="tie" style={item.badges?.length ? { right: 26 } : undefined} aria-label="empate">=</span>}
                         <span className={'s' + (score >= 100 ? ' ex' : '') + (quick ? ' quick' : '')} style={{ position: 'absolute' }}>{quick ? '~' : ''}{fmt(score)}</span>
                       </Link>
                     ))}

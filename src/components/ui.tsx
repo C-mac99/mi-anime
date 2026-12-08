@@ -1,6 +1,6 @@
 import { useEffect, useState, type ReactNode } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { initials, paletteFor, tierOf, tierLabel } from '../lib/defaults';
+import { initials, paletteFor, tierInk, tierOf, tierLabel } from '../lib/defaults';
 
 const PATHS: Record<string, string> = {
   home: 'M4 11l8-7 8 7v8a1 1 0 0 1-1 1h-4v-6h-6v6H5a1 1 0 0 1-1-1z',
@@ -84,7 +84,7 @@ export function Sheet({ onClose, children }: { onClose: () => void; children: Re
 
 export function TierPill({ score, pos }: { score: number; pos?: number }) {
   const t = tierOf(score, pos);
-  return <span className="tier-pill" style={{ background: t.color, color: t.letter === 'EX' || t.letter === 'NEG' ? '#fff' : '#18181B' }}>{tierLabel(score, pos)}</span>;
+  return <span className="tier-pill" style={{ background: t.color, color: tierInk(t), boxShadow: t.letter === 'EX+' ? '0 0 0 1px #E8B931' : undefined }}>{tierLabel(score, pos)}</span>;
 }
 
 export function Empty({ title, children }: { title: string; children?: ReactNode }) {

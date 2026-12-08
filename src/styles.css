@@ -122,3 +122,6 @@ label.lbl { display: flex; flex-direction: column; gap: 6px; font-size: 12px; fo
 .spinner { width: 22px; height: 22px; border-radius: 99px; border: 3px solid var(--track); border-top-color: var(--acc); animation: spin 0.8s linear infinite; }
 @keyframes spin { to { transform: rotate(360deg); } }
 .toast { position: fixed; left: 50%; transform: translateX(-50%); bottom: calc(env(safe-area-inset-bottom) + 96px); background: var(--ink); color: var(--bg); font-weight: 700; font-size: 13px; padding: 10px 16px; border-radius: 12px; z-index: 30; box-shadow: var(--shUp); }
+.tile .badge { position: absolute; top: 3px; right: 3px; min-width: 20px; height: 16px; padding: 0 4px; border-radius: 99px; background: #F79AB0; color: #1A0A0E; font-size: 9px; font-weight: 800; display: flex; align-items: center; justify-content: center; box-shadow: 0 1px 4px rgba(0,0,0,0.4); }
+.tier .letter.premium { box-shadow: 0 0 0 2px #E8B931, 0 0 22px rgba(245,241,242,0.25); }
+.tag.beauty { background: rgba(247,154,176,0.18); color: #F79AB0; }

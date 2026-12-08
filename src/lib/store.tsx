@@ -1,7 +1,7 @@
 import { createContext, useContext, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import { get, set } from 'idb-keyval';
 import type { AppState, Character, Criterion, CustomList, Entry, ListItem, Rateable } from './types';
-import { initialState } from './defaults';
+import { initialState, plusLabels } from './defaults';
 import { rankItems, type ScoreOptions } from './scoring';
 
 export const STATE_KEY = 'mi-anime-state';
@@ -74,6 +74,8 @@ export interface CollectionItem extends Rateable {
   image?: string;
   href: string;
   provisional?: boolean;
+  /** Etiquetas de Plus, p. ej. "Belleza+". */
+  badges?: string[];
 }
 
 export interface Collection {
@@ -100,6 +102,12 @@ const listItem = (l: CustomList, i: ListItem): CollectionItem => ({
 });
 
 export function getCollection(state: AppState, key: string): Collection | null {
+  const col = rawCollection(state, key);
+  if (!col) return null;
+  return { ...col, items: col.items.map((i) => (i.plus.length ? { ...i, badges: plusLabels(col.criteria, i.plus) } : i)) };
+}
+
+function rawCollection(state: AppState, key: string): Collection | null {
   if (key === 'anime' || key === 'manga') {
     return {
       key, name: key === 'anime' ? 'Animes' : 'Mangas', criteria: state.criteria[key],
