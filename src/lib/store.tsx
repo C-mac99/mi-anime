@@ -120,7 +120,7 @@ export function getCollection(state: AppState, key: string): Collection | null {
 
 export const allCollectionKeys = (s: AppState) => ['anime', 'manga', 'waifu', ...s.lists.map((l) => 'list:' + l.id)];
 
-export const defaultOpts = (s: AppState, over = true): ScoreOptions => ({ over, plusMult: s.settings.plusMult });
+export const defaultOpts = (s: AppState, over = true): ScoreOptions => ({ over, under: over, plusMult: s.settings.plusMult });
 
 export function rankCollection(state: AppState, col: Collection, opts?: ScoreOptions) {
   return rankItems(col.items, col.criteria, opts ?? defaultOpts(state), col.key, state.prefs);

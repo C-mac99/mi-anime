@@ -44,7 +44,7 @@ export default function CharacterDetail() {
       </div>
 
       <ScoreHero criteria={crit} item={ch} plusMult={state.settings.plusMult} rank={rank} />
-      <RatingEditor criteria={crit} item={ch} overMax={state.settings.overMax} plusMult={state.settings.plusMult} objLabel="Como personaje" hints={hints} onChange={(scores, plus) => set({ scores, plus })} />
+      <RatingEditor criteria={crit} item={ch} overMax={state.settings.overMax} underMin={state.settings.underMin} plusMult={state.settings.plusMult} objLabel="Como personaje" hints={hints} onChange={(scores, plus) => set({ scores, plus })} />
 
       <button className="btn danger" onClick={() => {
         if (!confirm(`¿Borrar a ${ch.name}?`)) return;

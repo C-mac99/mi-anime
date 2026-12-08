@@ -76,6 +76,8 @@ export interface CustomList {
 
 export interface Settings {
   overMax: number;
+  /** Nota mínima por criterio (negativa = degradar). */
+  underMin: number;
   plusMult: number;
 }
 

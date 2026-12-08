@@ -9,11 +9,12 @@ import { Cover, Empty, Icon, Seg, Sheet, Switch, TierPill } from './ui';
 interface View {
   preset: string;
   over: boolean;
+  under: boolean;
   disabled: string[];
   weights: Record<string, number>;
 }
 
-const baseView = (): View => ({ preset: 'general', over: true, disabled: [], weights: {} });
+const baseView = (): View => ({ preset: 'general', over: true, under: true, disabled: [], weights: {} });
 
 function focusWeights(criteria: Criterion[], id: string): Record<string, number> {
   const others = criteria.filter((c) => c.id !== id);
@@ -41,7 +42,7 @@ export function RankingView({ col, mode, onMode }: { col: Collection; mode: 'lis
   const [sheet, setSheet] = useState(false);
 
   const opts = useMemo(() => ({
-    over: view.over, plusMult: state.settings.plusMult,
+    over: view.over, under: view.under, plusMult: state.settings.plusMult,
     disabled: new Set(view.disabled.filter((id) => col.criteria.some((c) => c.id === id))),
     weights: view.weights,
   }), [view, state.settings.plusMult, col.criteria]);
@@ -51,6 +52,7 @@ export function RankingView({ col, mode, onMode }: { col: Collection; mode: 'lis
   const pickPreset = (id: string) => setView({ ...view, preset: id, weights: id === 'general' ? {} : focusWeights(col.criteria, id) });
   const off: string[] = [];
   if (!view.over) off.push('Sin sobrepuntuación');
+  if (!view.under) off.push('Sin notas negativas');
   for (const id of view.disabled) { const c = col.criteria.find((x) => x.id === id); if (c) off.push('Sin ' + c.name.toLowerCase()); }
 
   return (
@@ -120,7 +122,7 @@ export function TierBoard({ ranked }: { ranked: { item: CollectionItem; score: n
     <div className="col" style={{ gap: 10 }}>
       {rows.map((r) => (
         <div className="tier" key={r.letter}>
-          <div className="letter" style={{ background: r.color, color: r.letter === 'EX' ? '#fff' : '#18181B', fontSize: r.letter === 'EX' ? 18 : 26 }}>{r.letter}</div>
+          <div className="letter" style={{ background: r.color, color: r.letter.length > 1 ? '#fff' : '#18181B', fontSize: r.letter.length > 1 ? 16 : 26 }}>{r.letter}</div>
           <div className="grow col" style={{ gap: 6 }}>
             {r.subs.map(({ t, items }) => (
               <div className="row" style={{ gap: 6, alignItems: 'stretch' }} key={t.sym}>
@@ -161,6 +163,7 @@ function AdjustSheet({ col, view, setView, onClose }: { col: Collection; view: V
   };
   const toggles: { label: string; hint: string; on: boolean; flip: (on: boolean) => void }[] = [
     { label: 'Sobrepuntuación', hint: 'Notas de más de 10 (si la apagas cuentan como 10)', on: view.over, flip: (on) => setView({ ...view, over: on }) },
+    { label: 'Notas negativas', hint: 'Notas bajo 0 para degradar (si la apagas cuentan como 0)', on: view.under, flip: (on) => setView({ ...view, under: on }) },
   ];
   if (pers.length) toggles.push({ label: 'Criterios personales', hint: col.criteria.filter((c) => pers.includes(c.id)).map((c) => c.name).join(', '), on: !persOff, flip: (on) => toggleIds(pers, !on) });
   col.criteria.filter((c) => c.optional).forEach((c) => toggles.push({ label: c.name, hint: 'Criterio opcional', on: !view.disabled.includes(c.id), flip: (on) => toggleIds([c.id], !on) }));

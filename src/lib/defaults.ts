@@ -41,7 +41,7 @@ export const initialState = (): AppState => ({
   lists: [],
   criteria: { anime: defaultAnimeCriteria(), manga: defaultMangaCriteria(), waifu: defaultWaifuCriteria() },
   prefs: {},
-  settings: { overMax: 15, plusMult: 2 },
+  settings: { overMax: 15, underMin: -5, plusMult: 2 },
 });
 
 export interface TierStep { letter: string; sym: string; min: number; color: string }
@@ -59,13 +59,14 @@ export const TIERS: TierStep[] = [
   { letter: 'B', sym: '•', min: 73, color: '#E0B100' },
   { letter: 'B', sym: '−', min: 70, color: '#E0B100' },
   { letter: 'C', sym: '•', min: 60, color: '#3FA45B' },
-  { letter: 'D', sym: '•', min: -Infinity, color: '#3B82F6' },
+  { letter: 'D', sym: '•', min: 0, color: '#3B82F6' },
+  { letter: 'NEG', sym: '▼', min: -Infinity, color: '#3F3F46' },
 ];
 
 export const tierOf = (score: number) => TIERS.find((t) => score >= t.min)!;
 export const tierLabel = (score: number) => {
   const t = tierOf(score);
-  return t.letter === 'EX' ? 'EX' : t.sym === '•' ? t.letter : t.letter + (t.sym === '+' ? '+' : '−');
+  return t.letter === 'EX' || t.letter === 'NEG' ? t.letter : t.sym === '•' ? t.letter : t.letter + (t.sym === '+' ? '+' : '−');
 };
 
 export const STATUS_LABEL: Record<string, string> = {

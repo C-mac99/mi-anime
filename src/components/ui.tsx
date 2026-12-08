@@ -84,7 +84,7 @@ export function Sheet({ onClose, children }: { onClose: () => void; children: Re
 
 export function TierPill({ score }: { score: number }) {
   const t = tierOf(score);
-  return <span className="tier-pill" style={{ background: t.color, color: t.letter === 'EX' ? '#fff' : '#18181B' }}>{tierLabel(score)}</span>;
+  return <span className="tier-pill" style={{ background: t.color, color: t.letter === 'EX' || t.letter === 'NEG' ? '#fff' : '#18181B' }}>{tierLabel(score)}</span>;
 }
 
 export function Empty({ title, children }: { title: string; children?: ReactNode }) {

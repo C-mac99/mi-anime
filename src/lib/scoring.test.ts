@@ -50,3 +50,21 @@ describe('empates con nota rápida', () => {
     expect(rankItems(items, crit, opts, 'anime', {}).ties).toHaveLength(1);
   });
 });
+
+describe('notas negativas', () => {
+  const neg = { id: 'n', scores: { historia: -5, personajes: -5, animacion: -5, musica: -5, disfrute: -5, impacto: -5 }, plus: [] };
+
+  it('cuentan con su valor negativo y el puntaje puede quedar bajo 0', () => {
+    expect(computeScore(neg, crit, opts).score).toBe(-50);
+  });
+
+  it('con "Notas negativas" apagado cuentan como 0', () => {
+    expect(computeScore(neg, crit, { ...opts, under: false }).score).toBe(0);
+  });
+
+  it('un puntaje bajo 0 cae en el tier NEG', async () => {
+    const { tierLabel } = await import('./defaults');
+    expect(tierLabel(-0.1)).toBe('NEG');
+    expect(tierLabel(0)).toBe('D');
+  });
+});

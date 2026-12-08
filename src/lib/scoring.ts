@@ -3,6 +3,8 @@ import type { Criterion, Rateable } from './types';
 export interface ScoreOptions {
   /** Sobrepuntuación: si es false, toda nota > 10 cuenta como 10. */
   over: boolean;
+  /** Notas negativas: si es false, toda nota bajo 0 cuenta como 0. Por defecto true. */
+  under?: boolean;
   /** Criterios apagados en esta vista. */
   disabled?: Set<string>;
   /** Pesos alternativos para esta vista (id → peso). */
@@ -32,7 +34,9 @@ export function computeScore(item: Rateable, criteria: Criterion[], opts: ScoreO
     const base = opts.weights?.[c.id] ?? c.weight;
     const w = base * (item.plus.includes(c.id) ? opts.plusMult : 1);
     if (w <= 0) continue;
-    num += (opts.over ? v : Math.min(v, 10)) * w;
+    let val = opts.over ? v : Math.min(v, 10);
+    if (opts.under === false) val = Math.max(val, 0);
+    num += val * w;
     den += w;
     used[c.id] = w;
   }

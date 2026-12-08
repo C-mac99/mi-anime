@@ -42,7 +42,7 @@ export default function Settings() {
     };
     input.click();
   };
-  const setting = (k: 'overMax' | 'plusMult', d: number, min: number, max: number) =>
+  const setting = (k: 'overMax' | 'underMin' | 'plusMult', d: number, min: number, max: number) =>
     update((s) => ({ ...s, settings: { ...s.settings, [k]: Math.max(min, Math.min(max, Math.round((s.settings[k] + d) * 10) / 10)) } }));
 
   return (
@@ -62,6 +62,10 @@ export default function Settings() {
         <div className="row" style={{ padding: '12px 0' }}>
           <div className="grow col" style={{ gap: 2 }}><b style={{ fontSize: 14 }}>Nota máxima (sobrepuntuación)</b><span className="small muted">Hasta cuánto puede subir una nota</span></div>
           <div className="stepper"><button aria-label="Menos" onClick={() => setting('overMax', -1, 10, 20)}>−</button><span className="v">{state.settings.overMax}</span><button aria-label="Más" onClick={() => setting('overMax', 1, 10, 20)}>+</button></div>
+        </div>
+        <div className="row" style={{ padding: '12px 0' }}>
+          <div className="grow col" style={{ gap: 2 }}><b style={{ fontSize: 14 }}>Nota mínima (notas negativas)</b><span className="small muted">Hasta cuánto puede bajar una nota para degradar</span></div>
+          <div className="stepper"><button aria-label="Menos" onClick={() => setting('underMin', -1, -10, 1)}>−</button><span className="v">{state.settings.underMin}</span><button aria-label="Más" onClick={() => setting('underMin', 1, -10, 1)}>+</button></div>
         </div>
         <div className="row" style={{ padding: '12px 0' }}>
           <div className="grow col" style={{ gap: 2 }}><b style={{ fontSize: 14 }}>Multiplicador Plus</b><span className="small muted">Cuánto pesa un criterio con Plus</span></div>

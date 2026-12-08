@@ -6,6 +6,8 @@ interface Props {
   criteria: Criterion[];
   item: Rateable;
   overMax: number;
+  /** Nota mínima (puede ser negativa para degradar). */
+  underMin?: number;
   plusMult: number;
   onChange: (scores: Record<string, ScoreValue>, plus: string[]) => void;
   objLabel?: string;
@@ -15,7 +17,7 @@ interface Props {
 
 export function ScoreHero({ criteria, item, plusMult, rank, extra }: { criteria: Criterion[]; item: Rateable; plusMult: number; rank?: number; extra?: string }) {
   const free = computeScore(item, criteria, { over: true, plusMult });
-  const normal = computeScore(item, criteria, { over: false, plusMult });
+  const normal = computeScore(item, criteria, { over: false, under: false, plusMult });
   const part = (g: 'obj' | 'pers') => computeScore({ ...item, quickScore: undefined }, criteria.filter((c) => c.group === g), { over: true, plusMult }).score;
   return (
     <div className="hero col" style={{ gap: 10 }}>
@@ -26,8 +28,8 @@ export function ScoreHero({ criteria, item, plusMult, rank, extra }: { criteria:
             {free.score !== null && <TierPill score={free.score} />}
             {rank !== undefined && <span className="muted" style={{ fontSize: 13 }}>Puesto <b style={{ color: 'var(--heroInk)' }}>#{rank}</b></span>}
           </div>
-          {free.score !== null && normal.score !== null && free.score - normal.score > 1e-9 && (
-            <span className="muted" style={{ fontSize: 11 }}>Sin sobrepuntuación: {fmt(normal.score)}</span>
+          {free.score !== null && normal.score !== null && Math.abs(free.score - normal.score) > 1e-9 && (
+            <span className="muted" style={{ fontSize: 11 }}>Sin notas extremas (0–10): {fmt(normal.score)}</span>
           )}
         </div>
         <div className="row" style={{ alignItems: 'baseline', gap: 2 }}>
@@ -48,7 +50,7 @@ export function ScoreHero({ criteria, item, plusMult, rank, extra }: { criteria:
   );
 }
 
-export function RatingEditor({ criteria, item, overMax, plusMult, onChange, objLabel = 'Objetivos', hints = {} }: Props) {
+export function RatingEditor({ criteria, item, overMax, underMin = 1, plusMult, onChange, objLabel = 'Objetivos', hints = {} }: Props) {
   const eff = computeScore(item, criteria, { over: true, plusMult }).effective;
   const setScore = (id: string, v: ScoreValue | undefined) => {
     const scores = { ...item.scores };
@@ -78,7 +80,7 @@ export function RatingEditor({ criteria, item, overMax, plusMult, onChange, objL
               const pct = eff[c.id] !== undefined ? Math.round(eff[c.id] * 1000) / 10 + '%' : null;
               const step = (d: number) => {
                 const base = num ?? 7;
-                setScore(c.id, num === undefined ? base : Math.max(1, Math.min(overMax, base + d)));
+                setScore(c.id, num === undefined ? base : Math.max(underMin, Math.min(overMax, base + d)));
               };
               return (
                 <div key={c.id} className="col" style={{ padding: '11px 0', gap: 8 }}>
@@ -100,7 +102,7 @@ export function RatingEditor({ criteria, item, overMax, plusMult, onChange, objL
                     {!na && (
                       <div className="stepper">
                         <button aria-label={`Bajar ${c.name}`} onClick={() => step(-0.5)}>−</button>
-                        <span className={'v' + (num !== undefined && num > 10 ? ' over' : '')}>{num === undefined ? '—' : num % 1 ? num.toFixed(1) : num}</span>
+                        <span className={'v' + (num !== undefined && num > 10 ? ' over' : num !== undefined && num < 1 ? ' under' : '')}>{num === undefined ? '—' : num % 1 ? num.toFixed(1) : num}</span>
                         <button aria-label={`Subir ${c.name}`} onClick={() => step(0.5)}>+</button>
                       </div>
                     )}
@@ -113,7 +115,7 @@ export function RatingEditor({ criteria, item, overMax, plusMult, onChange, objL
         </div>
       ))}
       <p className="small muted" style={{ margin: '0 4px' }}>
-        Notas de 1 a 10 en medios puntos. Puedes pasar de 10 (hasta {overMax}) para sobrepuntuar. <b>Plus</b> hace que ese criterio cuente ×{plusMult} solo para este elemento.
+        Notas de 1 a 10 en medios puntos. Puedes pasar de 10 (hasta {overMax}) para sobrepuntuar{underMin < 1 ? <> o bajar de 1 (hasta {underMin}) para degradar</> : null}. <b>Plus</b> hace que ese criterio cuente ×{plusMult} solo para este elemento.
       </p>
     </>
   );

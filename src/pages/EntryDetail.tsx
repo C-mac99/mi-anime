@@ -62,7 +62,7 @@ export default function EntryDetail() {
       ) : (
         <>
           <ScoreHero criteria={crit} item={e} plusMult={state.settings.plusMult} rank={rank} extra={e.status !== 'completado' ? `Calificación provisional (${STATUS_LABEL[e.status].toLowerCase()})` : undefined} />
-          <RatingEditor criteria={crit} item={e} overMax={state.settings.overMax} plusMult={state.settings.plusMult} onChange={(scores, plus) => set({ scores, plus })} />
+          <RatingEditor criteria={crit} item={e} overMax={state.settings.overMax} underMin={state.settings.underMin} plusMult={state.settings.plusMult} onChange={(scores, plus) => set({ scores, plus })} />
         </>
       )}
 

@@ -29,7 +29,7 @@ export default function ListItemDetail() {
         </div>
       </div>
       <ScoreHero criteria={list.criteria} item={item} plusMult={state.settings.plusMult} rank={rank} />
-      <RatingEditor criteria={list.criteria} item={item} overMax={state.settings.overMax} plusMult={state.settings.plusMult} onChange={(scores, plus) => set({ scores, plus })} />
+      <RatingEditor criteria={list.criteria} item={item} overMax={state.settings.overMax} underMin={state.settings.underMin} plusMult={state.settings.plusMult} onChange={(scores, plus) => set({ scores, plus })} />
       <button className="btn danger" onClick={() => {
         if (!confirm(`¿Quitar ${item.name} de la lista?`)) return;
         update((s) => dropPrefs({ ...s, lists: s.lists.map((l) => (l.id === list.id ? { ...l, items: l.items.filter((i) => i.id !== item.id) } : l)) }, item.id));
