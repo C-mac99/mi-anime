@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useState } from 'react';
 import { Link } from 'react-router-dom';
-import { TIERS } from '../lib/defaults';
+import { TIERS, tierOf, type TierStep } from '../lib/defaults';
 import { fmt } from '../lib/scoring';
 import { rankCollection, useStore, type Collection, type CollectionItem } from '../lib/store';
 import type { Criterion } from '../lib/types';
@@ -98,7 +98,7 @@ function RankList({ ranked }: { ranked: { item: CollectionItem; score: number; p
             <span className="ellipsis" style={{ fontSize: 14, fontWeight: 700 }}>{item.name}</span>
             <span className="small muted ellipsis">{[item.sub, quick ? 'nota rápida' : item.provisional ? 'provisional' : '', tied ? 'empate' : ''].filter(Boolean).join(' · ')}</span>
           </div>
-          <TierPill score={score} />
+          <TierPill score={score} pos={pos} />
           <span style={{ width: 44, textAlign: 'right', fontSize: 15, fontWeight: 800 }}>{fmt(score)}</span>
         </Link>
       ))}
@@ -106,16 +106,16 @@ function RankList({ ranked }: { ranked: { item: CollectionItem; score: number; p
   );
 }
 
-export function TierBoard({ ranked }: { ranked: { item: CollectionItem; score: number; tied: boolean; quick: boolean }[] }) {
+export function TierBoard({ ranked }: { ranked: { item: CollectionItem; score: number; pos: number; tied: boolean; quick: boolean }[] }) {
+  const groups = new Map<TierStep, typeof ranked>();
+  for (const r of ranked) {
+    const t = tierOf(r.score, r.pos);
+    groups.set(t, [...(groups.get(t) ?? []), r]);
+  }
   const letters = [...new Set(TIERS.map((t) => t.letter))];
   const rows = letters.map((letter) => {
     const steps = TIERS.filter((t) => t.letter === letter);
-    const subs = steps.map((t) => {
-      const i = TIERS.indexOf(t);
-      const max = i === 0 ? Infinity : TIERS[i - 1].min;
-      return { t, items: ranked.filter((r) => r.score >= t.min && r.score < max) };
-    }).filter((s) => s.items.length);
-    return { letter, color: steps[0].color, subs };
+    return { letter, color: steps[0].color, subs: steps.map((t) => ({ t, items: groups.get(t) ?? [] })).filter((s) => s.items.length) };
   }).filter((r) => r.subs.length);
 
   return (
@@ -124,20 +124,24 @@ export function TierBoard({ ranked }: { ranked: { item: CollectionItem; score: n
         <div className="tier" key={r.letter}>
           <div className="letter" style={{ background: r.color, color: r.letter.length > 1 ? '#fff' : '#18181B', fontSize: r.letter.length > 1 ? 16 : 26 }}>{r.letter}</div>
           <div className="grow col" style={{ gap: 6 }}>
-            {r.subs.map(({ t, items }) => (
-              <div className="row" style={{ gap: 6, alignItems: 'stretch' }} key={t.sym}>
-                <div className="sym" style={{ background: r.color + '33' }}>{t.sym}</div>
-                <div className="items">
-                  {items.map(({ item, score, tied, quick }) => (
-                    <Link to={item.href} key={item.id} className="tile" title={`${item.name} · ${fmt(score)}${quick ? ' (nota rápida)' : ''}`} style={{ background: 'var(--soft)' }}>
-                      <Cover src={item.image} name={item.name} w={50} h={70} radius={10} fontSize={12} />
-                      {tied && <span className="tie" aria-label="empate">=</span>}
-                      <span className={'s' + (score >= 100 ? ' ex' : '') + (quick ? ' quick' : '')} style={{ position: 'absolute' }}>{quick ? '~' : ''}{fmt(score)}</span>
-                    </Link>
-                  ))}
+            {r.subs.map(({ t, items }) => {
+              const big = t.letter === 'EX' && t.sym === '+';
+              return (
+                <div className="row" style={{ gap: 6, alignItems: 'stretch' }} key={t.sym}>
+                  <div className="sym" style={{ background: r.color + '33' }}>{t.sym === '•' ? '•' : t.sym}</div>
+                  <div className="items">
+                    {items.map(({ item, score, tied, quick, pos }) => (
+                      <Link to={item.href} key={item.id} className={'tile' + (big ? ' big' : '')} title={`#${pos} ${item.name} · ${fmt(score)}${quick ? ' (nota rápida)' : ''}`} style={{ background: 'var(--soft)' }}>
+                        <Cover src={item.image} name={item.name} w={big ? 76 : 50} h={big ? 106 : 70} radius={big ? 12 : 10} fontSize={big ? 15 : 12} />
+                        {big && <span className="rank">{pos}</span>}
+                        {tied && <span className="tie" aria-label="empate">=</span>}
+                        <span className={'s' + (score >= 100 ? ' ex' : '') + (quick ? ' quick' : '')} style={{ position: 'absolute' }}>{quick ? '~' : ''}{fmt(score)}</span>
+                      </Link>
+                    ))}
+                  </div>
                 </div>
-              </div>
-            ))}
+              );
+            })}
           </div>
         </div>
       ))}

@@ -1,6 +1,6 @@
 import { Link, useSearchParams } from 'react-router-dom';
 import { useMemo, useState } from 'react';
-import { useStore } from '../lib/store';
+import { getCollection, rankCollection, useStore } from '../lib/store';
 import { computeScore, fmt } from '../lib/scoring';
 import { STATUS_LABEL } from '../lib/defaults';
 import type { EntryKind, Status } from '../lib/types';
@@ -17,6 +17,7 @@ export default function ListPage() {
   const mine = state.entries.filter((e) => e.kind === kind);
   const counts = Object.fromEntries(ORDER.map((s) => [s, mine.filter((e) => e.status === s).length]));
   const crit = state.criteria[kind];
+  const posOf = useMemo(() => new Map(rankCollection(state, getCollection(state, kind)!).ranked.map((r) => [r.item.id, r.pos])), [state, kind]);
 
   const shown = useMemo(() => mine
     .filter((e) => status === 'todos' || e.status === status)
@@ -61,7 +62,7 @@ export default function ListPage() {
             </div>
             <div className="scorebox">
               <b>{quick ? '~' : ''}{fmt(s)}</b>
-              {s !== null && <TierPill score={s} />}
+              {s !== null && <TierPill score={s} pos={posOf.get(e.id)} />}
             </div>
           </Link>
         ))}

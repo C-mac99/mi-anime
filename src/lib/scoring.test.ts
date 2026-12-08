@@ -68,3 +68,21 @@ describe('notas negativas', () => {
     expect(tierLabel(0)).toBe('D');
   });
 });
+
+describe('EX por puesto', () => {
+  it('sobre 100: puestos 1–3 EX+, 4–10 EX y el resto EX−', async () => {
+    const { tierLabel, tierOf } = await import('./defaults');
+    expect(tierLabel(105, 1)).toBe('EX+');
+    expect(tierLabel(101, 3)).toBe('EX+');
+    expect(tierLabel(101, 4)).toBe('EX');
+    expect(tierLabel(130, 10)).toBe('EX');
+    expect(tierLabel(130, 11)).toBe('EX−');
+    expect(tierOf(130, 2).sym).toBe('+');
+  });
+
+  it('sin puesto conocido se muestra como EX; bajo 100 no cambia nada', async () => {
+    const { tierLabel } = await import('./defaults');
+    expect(tierLabel(120)).toBe('EX');
+    expect(tierLabel(98, 1)).toBe('S+');
+  });
+});

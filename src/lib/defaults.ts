@@ -48,7 +48,9 @@ export interface TierStep { letter: string; sym: string; min: number; color: str
 
 /** Ordenado de mayor a menor. */
 export const TIERS: TierStep[] = [
-  { letter: 'EX', sym: '★', min: 100, color: '#B3123F' },
+  { letter: 'EX', sym: '+', min: 100, color: '#B3123F' },
+  { letter: 'EX', sym: '•', min: 100, color: '#B3123F' },
+  { letter: 'EX', sym: '−', min: 100, color: '#B3123F' },
   { letter: 'S', sym: '+', min: 97, color: '#E5484D' },
   { letter: 'S', sym: '•', min: 94, color: '#E5484D' },
   { letter: 'S', sym: '−', min: 90, color: '#E5484D' },
@@ -63,10 +65,22 @@ export const TIERS: TierStep[] = [
   { letter: 'NEG', sym: '▼', min: -Infinity, color: '#3F3F46' },
 ];
 
-export const tierOf = (score: number) => TIERS.find((t) => score >= t.min)!;
-export const tierLabel = (score: number) => {
-  const t = tierOf(score);
-  return t.letter === 'EX' || t.letter === 'NEG' ? t.letter : t.sym === '•' ? t.letter : t.letter + (t.sym === '+' ? '+' : '−');
+/** Puestos que van en EX+ y en EX (sobre 100 puntos). El resto sobre 100 va en EX−. */
+export const EX_PLUS_TOP = 3;
+export const EX_TOP = 10;
+
+/** Tier de un puntaje. Sobre 100 decide el puesto en el ranking: 1–3 EX+, 4–10 EX, resto EX−. */
+export const tierOf = (score: number, pos?: number): TierStep => {
+  if (score >= 100) {
+    const sym = pos === undefined ? '•' : pos <= EX_PLUS_TOP ? '+' : pos <= EX_TOP ? '•' : '−';
+    return TIERS.find((t) => t.letter === 'EX' && t.sym === sym)!;
+  }
+  return TIERS.find((t) => t.letter !== 'EX' && score >= t.min)!;
+};
+export const tierLabel = (score: number, pos?: number) => {
+  const t = tierOf(score, pos);
+  if (t.letter === 'NEG') return 'NEG';
+  return t.sym === '•' ? t.letter : t.letter + (t.sym === '+' ? '+' : '−');
 };
 
 export const STATUS_LABEL: Record<string, string> = {

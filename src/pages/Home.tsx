@@ -41,7 +41,7 @@ export default function Home() {
               <span className="muted small">{top[0].item.sub}</span>
               <div className="row" style={{ marginTop: 'auto', gap: 8 }}>
                 <span style={{ fontSize: 26, fontWeight: 800, letterSpacing: '-0.02em' }}>{fmt(top[0].score)}</span>
-                <TierPill score={top[0].score} />
+                <TierPill score={top[0].score} pos={1} />
               </div>
             </div>
           </Link>

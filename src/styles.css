@@ -112,6 +112,8 @@ label.lbl { display: flex; flex-direction: column; gap: 6px; font-size: 12px; fo
 .tile img { width: 100%; height: 100%; object-fit: cover; }
 .tile .s { position: absolute; left: 3px; right: 3px; bottom: 3px; height: 16px; border-radius: 6px; background: rgba(15,15,18,0.78); color: #fff; font-size: 10px; font-weight: 700; display: flex; align-items: center; justify-content: center; }
 .tile .s.ex { background: #B3123F; }
+.tile.big { width: 76px; height: 106px; border-radius: 12px; box-shadow: 0 0 0 2px #E8B931, 0 6px 18px rgba(232,185,49,0.25); }
+.tile .rank { position: absolute; top: 4px; left: 4px; width: 20px; height: 20px; border-radius: 99px; background: #E8B931; color: #18181B; font-size: 11px; font-weight: 800; display: flex; align-items: center; justify-content: center; }
 .tile .s.quick { font-style: italic; background: rgba(15,15,18,0.6); }
 .tile .tie { position: absolute; top: 3px; right: 3px; width: 14px; height: 14px; border-radius: 99px; background: var(--acc); color: var(--onAcc); font-size: 9px; font-weight: 800; display: flex; align-items: center; justify-content: center; }
 

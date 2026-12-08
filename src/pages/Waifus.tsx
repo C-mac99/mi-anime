@@ -93,7 +93,7 @@ export default function Waifus() {
               })}
               <div className="row" style={{ marginTop: 'auto', gap: 6, alignItems: 'baseline' }}>
                 <span style={{ fontSize: 26, fontWeight: 800, color: 'var(--pink)' }}>{fmt(first.score)}</span>
-                <TierPill score={first.score} />
+                <TierPill score={first.score} pos={1} />
               </div>
             </div>
           </Link>

@@ -25,7 +25,7 @@ export function ScoreHero({ criteria, item, plusMult, rank, extra }: { criteria:
         <div className="col" style={{ gap: 6 }}>
           <span className="small muted" style={{ fontWeight: 600 }}>Puntaje ponderado</span>
           <div className="row" style={{ gap: 6 }}>
-            {free.score !== null && <TierPill score={free.score} />}
+            {free.score !== null && <TierPill score={free.score} pos={rank} />}
             {rank !== undefined && <span className="muted" style={{ fontSize: 13 }}>Puesto <b style={{ color: 'var(--heroInk)' }}>#{rank}</b></span>}
           </div>
           {free.score !== null && normal.score !== null && Math.abs(free.score - normal.score) > 1e-9 && (
