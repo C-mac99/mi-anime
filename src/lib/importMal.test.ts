@@ -112,3 +112,27 @@ describe('searchCharactersBatch respeta el límite de AniList', () => {
     expect(sleep).toHaveBeenCalledWith(2200);
   });
 });
+
+describe('fetchRelations', () => {
+  afterEach(() => vi.unstubAllGlobals());
+
+  it('pide de a 50 y solo usa secuelas, precuelas, historia principal e historias paralelas del mismo tipo', async () => {
+    const { fetchRelations } = await import('./anilist');
+    const sizes: number[] = [];
+    vi.stubGlobal('fetch', vi.fn(async (_u: string, init: RequestInit) => {
+      const ids = JSON.parse(init.body as string).variables.ids as number[];
+      sizes.push(ids.length);
+      const media = ids.map((id) => ({ id, relations: { edges: [
+        { relationType: 'SEQUEL', node: { id: id + 1000, type: 'ANIME' } },
+        { relationType: 'ALTERNATIVE', node: { id: id + 2000, type: 'ANIME' } },
+        { relationType: 'SIDE_STORY', node: { id: id + 3000, type: 'ANIME' } },
+        { relationType: 'ADAPTATION', node: { id: id + 4000, type: 'MANGA' } },
+        { relationType: 'PREQUEL', node: { id: id + 5000, type: 'MANGA' } },
+      ] } }));
+      return new Response(JSON.stringify({ data: { Page: { media } } }), { status: 200 });
+    }));
+    const map = await fetchRelations(Array.from({ length: 60 }, (_, i) => i + 1), 'ANIME', { sleep: async () => {} });
+    expect(sizes).toEqual([50, 10]);
+    expect(map.get(1)).toEqual([1001, 3001]);
+  });
+});

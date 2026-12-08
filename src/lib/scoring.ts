@@ -23,6 +23,7 @@ export interface ScoreResult {
 }
 
 export function computeScore(item: Rateable, criteria: Criterion[], opts: ScoreOptions): ScoreResult {
+  if (item.fixedScore !== undefined) return { score: item.fixedScore, missing: 0, effective: {}, quick: !!item.fixedQuick };
   let num = 0, den = 0, missing = 0, rated = 0;
   const used: Record<string, number> = {};
   for (const c of criteria) {

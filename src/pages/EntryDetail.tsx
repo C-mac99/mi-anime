@@ -6,6 +6,7 @@ import type { Status } from '../lib/types';
 import { BackBar, Cover, Empty, Icon } from '../components/ui';
 import { RatingEditor, ScoreHero } from '../components/RatingEditor';
 import { RankHistory } from '../components/RankHistory';
+import { FranchiseCard } from '../components/FranchiseCard';
 
 export default function EntryDetail() {
   const { id = '' } = useParams();
@@ -50,6 +51,8 @@ export default function EntryDetail() {
         ))}
       </div>
 
+      <FranchiseCard e={e} />
+
       <div className="card row" style={{ padding: '10px 14px' }}>
         <span className="grow" style={{ fontWeight: 700, fontSize: 14 }}>{unit} {e.progress}{e.total ? ` de ${e.total}` : ''}</span>
         <div className="stepper">
@@ -71,7 +74,7 @@ export default function EntryDetail() {
 
       <button className="btn danger" onClick={() => {
         if (!confirm(`¿Borrar ${e.title} de tu lista?`)) return;
-        update((s) => dropPrefs({ ...s, entries: s.entries.filter((x) => x.id !== e.id) }, e.id));
+        update((s) => dropPrefs({ ...s, entries: s.entries.filter((x) => x.id !== e.id), franchises: (s.franchises ?? []).map((f) => ({ ...f, members: f.members.filter((m) => m !== e.id), carry: f.carry.filter((m) => m !== e.id) })).filter((f) => f.members.length) }, e.id));
         nav(-1);
       }}><Icon name="trash" size={18} />Borrar de mi lista</button>
     </div>

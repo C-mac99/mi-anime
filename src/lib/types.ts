@@ -22,6 +22,9 @@ export interface Rateable {
   quickScore?: number;
   /** Posición en la lista de donde vino la nota rápida: desempata sin preguntar. */
   quickRank?: number;
+  /** Puntaje ya calculado (p. ej. el promedio de una franquicia): reemplaza a los criterios. */
+  fixedScore?: number;
+  fixedQuick?: boolean;
 }
 
 export type EntryKind = 'anime' | 'manga';
@@ -43,6 +46,17 @@ export interface Entry extends Rateable {
   genres?: string[];
   studio?: string;
   addedAt: number;
+}
+
+/** Obra completa: varias temporadas/películas que se rankean juntas por su promedio. */
+export interface Franchise {
+  id: string;
+  kind: EntryKind;
+  name: string;
+  members: string[];
+  /** Partes que "carrean" la nota: pesan doble en el promedio. */
+  carry: string[];
+  cover?: string;
 }
 
 export type OriginType = 'anime' | 'manga' | 'juego' | 'otro';
@@ -93,5 +107,6 @@ export interface AppState {
   prefs: Record<string, string>;
   /** Fotos diarias de cada ranking (clave de colección → fotos). */
   history?: Record<string, Snapshot[]>;
+  franchises?: Franchise[];
   settings: Settings;
 }

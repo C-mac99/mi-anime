@@ -2,8 +2,10 @@ import { useEffect, useMemo, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { TIERS, tierInk, tierOf, type TierStep } from '../lib/defaults';
 import { baselineFor, dayKey, movementOf, type Movement } from '../lib/history';
-import { fmt } from '../lib/scoring';
+import { fmt, type ScoreOptions } from '../lib/scoring';
 import { rankCollection, useStore, type Collection, type CollectionItem } from '../lib/store';
+import { obraItems } from '../lib/franchise';
+import type { EntryKind } from '../lib/types';
 import type { Criterion } from '../lib/types';
 import { Cover, Empty, Icon, Seg, Sheet, Switch, TierPill } from './ui';
 
@@ -39,16 +41,18 @@ function useView(key: string): [View, (v: View) => void] {
   return [view, save];
 }
 
-export function RankingView({ col, mode, onMode }: { col: Collection; mode: 'lista' | 'tiers'; onMode: (m: 'lista' | 'tiers') => void }) {
+export function RankingView({ col: baseCol, mode, onMode, obra }: { col: Collection; mode: 'lista' | 'tiers'; onMode: (m: 'lista' | 'tiers') => void; obra?: boolean }) {
   const { state } = useStore();
-  const [view, setView] = useView(col.key);
+  const viewKey = obra ? baseCol.key + ':obra' : baseCol.key;
+  const [view, setView] = useView(viewKey);
   const [sheet, setSheet] = useState(false);
 
-  const opts = useMemo(() => ({
+  const opts = useMemo<ScoreOptions>(() => ({
     over: view.over, under: view.under, plusMult: state.settings.plusMult,
-    disabled: new Set(view.disabled.filter((id) => col.criteria.some((c) => c.id === id))),
+    disabled: new Set(view.disabled.filter((id) => baseCol.criteria.some((c) => c.id === id))),
     weights: view.weights,
-  }), [view, state.settings.plusMult, col.criteria]);
+  }), [view, state.settings.plusMult, baseCol.criteria]);
+  const col = useMemo<Collection>(() => (obra ? { ...baseCol, key: viewKey, items: obraItems(state, baseCol.key as EntryKind, opts) } : baseCol), [obra, baseCol, viewKey, state, opts]);
   const { ranked, unrated } = useMemo(() => rankCollection(state, col, opts), [state, col, opts]);
   const moves = useMemo(() => {
     const m = new Map<string, Movement>();

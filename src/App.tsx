@@ -22,6 +22,7 @@ import Settings from './pages/Settings';
 import ImportMal from './pages/ImportMal';
 import Duels from './pages/Duels';
 import Compare from './pages/Compare';
+import FranchisePage from './pages/FranchisePage';
 
 const TABS: [string, string, string][] = [
   ['/', 'Inicio', 'home'],
@@ -60,6 +61,7 @@ function Shell() {
         <Route path="/importar" element={<ImportMal />} />
         <Route path="/duelos" element={<Duels />} />
         <Route path="/comparar" element={<Compare />} />
+        <Route path="/franquicia/:id" element={<FranchisePage />} />
         <Route path="*" element={<Home />} />
       </Routes>
       {TAB_PATHS.includes(loc.pathname) && (

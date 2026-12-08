@@ -104,3 +104,16 @@ describe('historial de rankings', () => {
     expect(state.history).toEqual({ waifu: [{ day: '2026-12-01', order: ['c1'] }] });
   });
 });
+
+describe('franquicias', () => {
+  it('se sincronizan como un registro cada una', () => {
+    const s = sample();
+    s.franchises = [{ id: 'f1', kind: 'anime', name: 'Steins;Gate', members: ['a1'], carry: [] }];
+    const recs = toRecords(s);
+    expect(recs.get('franchise:f1')?.data).toEqual(s.franchises[0]);
+    const { state } = applyRemote(initialState(), empty(), [...recs.values()].map((r) => ({ ...r, deleted: false, ts: 5 })));
+    expect(state.franchises).toEqual(s.franchises);
+    const res = applyRemote(state, empty(), [{ kind: 'franchise', id: 'f1', data: null, deleted: true, ts: 9 }]);
+    expect(res.state.franchises).toEqual([]);
+  });
+});

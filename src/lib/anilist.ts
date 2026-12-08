@@ -209,3 +209,37 @@ export async function searchCharactersBatch(
   }
   return { results, error, stats };
 }
+
+const FRANCHISE_RELATIONS = new Set(['PREQUEL', 'SEQUEL', 'PARENT', 'SIDE_STORY']);
+
+/** Relaciones de franquicia (secuela, precuela, historia principal o paralela) del mismo tipo, de a 50 por consulta. */
+export async function fetchRelations(
+  ids: number[], type: 'ANIME' | 'MANGA',
+  opts: { sleep?: (ms: number) => Promise<void>; onProgress?: (done: number, total: number) => void } = {},
+): Promise<Map<number, number[]>> {
+  const sleep = opts.sleep ?? sleepMs;
+  const q = `query ($ids: [Int]) { Page(perPage: 50) { media(id_in: $ids) { id relations { edges { relationType node { id type } } } } } }`;
+  const out = new Map<number, number[]>();
+  for (let i = 0; i < ids.length; i += 50) {
+    if (i) await sleep(2200);
+    const batch = ids.slice(i, i + 50);
+    for (let attempt = 0; ; attempt++) {
+      let res: Response;
+      try {
+        res = await fetch(URL, { method: 'POST', headers: { 'Content-Type': 'application/json', Accept: 'application/json' }, body: JSON.stringify({ query: q, variables: { ids: batch } }) });
+      } catch (e) {
+        if (attempt < 2) { await sleep(65000); continue; }
+        throw new Error('Sin conexión con AniList (' + (e instanceof Error ? e.message : String(e)) + ')');
+      }
+      if (res.status === 429 && attempt < 5) { await sleep((Number(res.headers.get('Retry-After')) || 60) * 1000); continue; }
+      const json = await res.json().catch(() => null);
+      if (!res.ok || !json?.data) throw new Error('AniList respondió ' + res.status + (json?.errors?.[0]?.message ? ': ' + json.errors[0].message : ''));
+      for (const m of json.data.Page.media ?? []) {
+        out.set(m.id, (m.relations?.edges ?? []).filter((e: any) => FRANCHISE_RELATIONS.has(e.relationType) && e.node?.type === type).map((e: any) => e.node.id));
+      }
+      break;
+    }
+    opts.onProgress?.(Math.min(ids.length, i + 50), ids.length);
+  }
+  return out;
+}
