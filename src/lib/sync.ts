@@ -1,5 +1,5 @@
 import { AuthError, type Api } from './api';
-import { applyRemote, localChanges, markPushed, stampPending, type SyncMeta } from './records';
+import { applyRemote, KNOWN_KINDS_TAG, localChanges, markPushed, stampPending, type SyncMeta } from './records';
 import type { AppState } from './types';
 
 export type SyncStatus = 'off' | 'syncing' | 'ok' | 'offline' | 'error';
@@ -49,6 +49,8 @@ export async function runSync(d: SyncDeps): Promise<SyncResult> {
   const check = () => { if (d.cancelled?.()) throw new Cancelled(); };
   // Primero, sin tocar la red: así un cambio hecho sin conexión conserva su hora.
   let meta = stampPending(d.getState(), d.meta, d.now());
+  // Versión nueva con tipos nuevos: bajar todo otra vez (lo ya igual solo se marca, no se duplica).
+  if (meta.kinds !== KNOWN_KINDS_TAG) meta = { ...meta, cursor: 0, kinds: KNOWN_KINDS_TAG };
   let pendingCount = Object.keys(meta.pending ?? {}).length;
   try {
     await uploadImages(d, check);

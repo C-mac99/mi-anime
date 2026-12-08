@@ -19,7 +19,14 @@ export interface SyncMeta {
   synced: Record<RecKey, { h: string; ts: number }>;
   /** Cambios locales aún no subidos: hash del contenido y hora en que se detectó ese contenido. */
   pending?: Record<RecKey, { h: string; ts: number }>;
+  /** Tipos que conocía la versión que hizo esta sincronización (ver KNOWN_KINDS_TAG). */
+  kinds?: string;
 }
+
+/** Tipos de registro que entiende esta versión de la app. Al agregar uno nuevo, súmalo aquí. */
+export const KNOWN_KINDS = new Set(['entry', 'character', 'list', 'criteria', 'settings', 'pref', 'history', 'franchise', 'couple']);
+/** Si cambia, la app vuelve a bajar todo una vez para recuperar lo que una versión vieja ignoró. */
+export const KNOWN_KINDS_TAG = [...KNOWN_KINDS].sort().join(',');
 
 /** Marca de tiempo para datos locales que nunca se sincronizaron: pierden contra la nube. */
 const NEVER_SYNCED = 1;
@@ -110,6 +117,9 @@ export function applyRemote(s: AppState, meta: SyncMeta, remote: RemoteRecord[])
 
   for (const r of remote) {
     if (r.rev !== undefined) cursor = Math.max(cursor, r.rev);
+    // Un tipo que esta versión no sabe guardar: si lo marcáramos como sincronizado, al no
+    // estar en el estado se subiría como borrado (así se perdieron parejas desde una pestaña vieja).
+    if (!KNOWN_KINDS.has(r.kind)) continue;
     const k = key(r.kind, r.id);
     const local = recs.get(k);
     const localHash = local ? hashData(local.data) : 'deleted';
@@ -125,7 +135,7 @@ export function applyRemote(s: AppState, meta: SyncMeta, remote: RemoteRecord[])
     synced[k] = { h: r.deleted ? 'deleted' : hashData(r.data), ts: r.ts };
     delete pending[k];
   }
-  return { state, meta: { cursor, synced, pending } };
+  return { state, meta: { ...meta, cursor, synced, pending } };
 }
 
 function upsert<T extends { id: string }>(list: T[], item: T): T[] {

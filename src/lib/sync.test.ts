@@ -98,3 +98,18 @@ describe('runSync', () => {
     expect(res.pending).toBe(0);
   });
 });
+
+describe('runSync tras una actualización que aprende tipos nuevos', () => {
+  it('vuelve a bajar todo desde el principio una vez, para traer lo que antes ignoró', async () => {
+    const { KNOWN_KINDS_TAG } = await import('./records');
+    const pull = vi.fn(async (_t: string, since: number) => ({ records: [], rev: Math.max(since, 9) }));
+    const fake = { login: vi.fn(), pull, push: vi.fn(async () => ({ rev: 9 })), uploadImage: vi.fn() } as unknown as Api;
+    let s = initialState();
+    const run = (meta: SyncMeta) => runSync({ api: fake, token: 't', meta, now: () => 1000, getState: () => s, update: (fn) => { s = fn(s); } });
+    const first = await run({ cursor: 7, synced: {} });
+    expect(pull.mock.calls[0][1]).toBe(0);
+    expect(first.meta.kinds).toBe(KNOWN_KINDS_TAG);
+    await run(first.meta);
+    expect(pull.mock.calls[1][1]).toBe(9);
+  });
+});

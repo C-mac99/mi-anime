@@ -117,3 +117,14 @@ describe('franquicias', () => {
     expect(res.state.franchises).toEqual([]);
   });
 });
+
+describe('registros de un tipo que esta versión no conoce', () => {
+  it('no se marcan como sincronizados, así no se suben como borrados', () => {
+    // Una versión vieja de la app (abierta en otra pestaña) recibe un tipo nuevo, p. ej. parejas.
+    const remote = [{ kind: 'futuro', id: 'p1', data: { x: 1 }, deleted: false, ts: 100, rev: 5 }];
+    const { state, meta } = applyRemote(initialState(), { cursor: 0, synced: {} }, remote);
+    expect(meta.cursor).toBe(5);
+    expect(meta.synced['futuro:p1']).toBeUndefined();
+    expect(localChanges(state, meta, 200).filter((c) => c.deleted)).toEqual([]);
+  });
+});
