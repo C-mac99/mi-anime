@@ -21,7 +21,7 @@ describe('toRecords', () => {
   it('genera una clave por cada cosa sincronizable', () => {
     const keys = [...toRecords(sample()).keys()].sort();
     expect(keys).toEqual([
-      'character:c1', 'criteria:anime', 'criteria:manga', 'criteria:waifu',
+      'character:c1', 'criteria:anime', 'criteria:manga', 'criteria:pareja', 'criteria:waifu',
       'entry:a1', 'list:l1', 'pref:waifu:c1|c2', 'settings:main',
     ].sort());
   });

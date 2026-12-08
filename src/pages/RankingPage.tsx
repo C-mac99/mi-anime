@@ -22,7 +22,8 @@ export default function RankingPage() {
         </div>
         <Link to={`/duelos?col=${col.key.startsWith('list:') ? 'waifu' : col.key}`} className="btn small" style={{ height: 40 }}>Duelos</Link>
       </div>
-      <Seg value={col.key} onChange={(k) => go(k, mode)} options={[['anime', 'Animes'], ['manga', 'Mangas'], ['waifu', 'Waifus']]} />
+      <Seg compact value={col.key} onChange={(k) => go(k, mode)} options={[['anime', 'Animes'], ['manga', 'Mangas'], ['waifu', 'Waifus'], ['pareja', 'Parejas']]} />
+      {col.key === 'pareja' && <Link to="/agregar-pareja" className="btn small primary">+ Armar pareja</Link>}
       {(col.key === 'anime' || col.key === 'manga') && (
         <>
           <Seg compact value={obra ? 'obra' : 'temporada'} onChange={(v) => go(col.key, mode, v === 'obra')} options={[['temporada', 'Por temporada'], ['obra', 'Por obra']]} />

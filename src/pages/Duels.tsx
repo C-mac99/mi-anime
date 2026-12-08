@@ -18,7 +18,7 @@ export default function Duels() {
   return (
     <div className="page sub">
       <BackBar title="Duelos para ordenar" />
-      <Seg value={colKey} onChange={(v) => { setActiveKey(null); setParams({ col: v }, { replace: true }); }} options={[['waifu', 'Waifus'], ['anime', 'Animes'], ['manga', 'Mangas']]} />
+      <Seg value={colKey} onChange={(v) => { setActiveKey(null); setParams({ col: v }, { replace: true }); }} options={[['waifu', 'Waifus'], ['anime', 'Animes'], ['manga', 'Mangas'], ['pareja', 'Parejas']]} />
       {active ? (
         <DuelRound group={active} colKey={colKey} onExit={() => setActiveKey(null)} onOrder={(ids) => update((s) => applyGroupOrder(s, colKey, ids))} />
       ) : (

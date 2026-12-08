@@ -59,6 +59,21 @@ export interface Franchise {
   cover?: string;
 }
 
+/** Integrante de una pareja: una de tus waifus, un personaje de AniList o un nombre libre. */
+export interface CoupleMember {
+  characterId?: string;
+  anilistId?: number;
+  name: string;
+  image?: string;
+}
+
+export interface Couple extends Rateable {
+  a: CoupleMember;
+  b: CoupleMember;
+  origin: string;
+  addedAt: number;
+}
+
 export type OriginType = 'anime' | 'manga' | 'juego' | 'otro';
 
 export interface Character extends Rateable {
@@ -102,11 +117,12 @@ export interface AppState {
   entries: Entry[];
   characters: Character[];
   lists: CustomList[];
-  criteria: { anime: Criterion[]; manga: Criterion[]; waifu: Criterion[] };
+  criteria: { anime: Criterion[]; manga: Criterion[]; waifu: Criterion[]; pareja: Criterion[] };
   /** Desempates: clave "colección:idA|idB" (ids ordenados) → id ganador */
   prefs: Record<string, string>;
   /** Fotos diarias de cada ranking (clave de colección → fotos). */
   history?: Record<string, Snapshot[]>;
   franchises?: Franchise[];
+  couples?: Couple[];
   settings: Settings;
 }

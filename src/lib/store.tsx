@@ -2,6 +2,7 @@ import { createContext, useContext, useEffect, useMemo, useRef, useState, type R
 import { get, set } from 'idb-keyval';
 import type { AppState, Character, Criterion, CustomList, Entry, ListItem, Rateable } from './types';
 import { initialState, plusLabels } from './defaults';
+import { coupleName, memberImage } from './couples';
 import { rankItems, type ScoreOptions } from './scoring';
 
 export const STATE_KEY = 'mi-anime-state';
@@ -30,6 +31,7 @@ export function normalize(raw: Partial<AppState> | undefined): AppState {
     prefs: raw.prefs ?? {},
     history: raw.history ?? {},
     franchises: raw.franchises ?? [],
+    couples: raw.couples ?? [],
     entries: raw.entries ?? [],
     characters: raw.characters ?? [],
     lists: raw.lists ?? [],
@@ -78,6 +80,9 @@ export interface CollectionItem extends Rateable {
   provisional?: boolean;
   /** Etiquetas de Plus, p. ej. "Belleza+". */
   badges?: string[];
+  /** Segunda foto y marca de pareja. */
+  image2?: string;
+  pair?: boolean;
 }
 
 export interface Collection {
@@ -117,6 +122,16 @@ function rawCollection(state: AppState, key: string): Collection | null {
       rateHref: (id) => `/obra/${id}`,
     };
   }
+  if (key === 'pareja') {
+    return {
+      key, name: 'Parejas', criteria: state.criteria.pareja,
+      items: (state.couples ?? []).map((c) => ({
+        id: c.id, scores: c.scores, plus: c.plus, quickScore: c.quickScore, quickRank: c.quickRank,
+        name: coupleName(state, c), sub: c.origin, image: memberImage(state, c.a), image2: memberImage(state, c.b), pair: true, href: `/pareja/${c.id}`,
+      })),
+      rateHref: (id) => `/pareja/${id}`,
+    };
+  }
   if (key === 'waifu') {
     return { key, name: 'Waifus', criteria: state.criteria.waifu, items: state.characters.map(charItem), rateHref: (id) => `/personaje/${id}` };
   }
@@ -128,7 +143,7 @@ function rawCollection(state: AppState, key: string): Collection | null {
   return null;
 }
 
-export const allCollectionKeys = (s: AppState) => ['anime', 'manga', 'waifu', ...s.lists.map((l) => 'list:' + l.id)];
+export const allCollectionKeys = (s: AppState) => ['anime', 'manga', 'waifu', 'pareja', ...s.lists.map((l) => 'list:' + l.id)];
 
 export const defaultOpts = (s: AppState, over = true): ScoreOptions => ({ over, under: over, plusMult: s.settings.plusMult });
 

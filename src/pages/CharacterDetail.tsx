@@ -9,6 +9,7 @@ import { searchCharacters, type CharacterResult } from '../lib/anilist';
 import { withAniListPhoto } from '../lib/characterPhoto';
 import { RatingEditor, ScoreHero } from '../components/RatingEditor';
 import { RankHistory } from '../components/RankHistory';
+import { CouplesCard } from '../components/CouplesCard';
 
 export default function CharacterDetail() {
   const { id = '' } = useParams();
@@ -46,6 +47,7 @@ export default function CharacterDetail() {
       </div>
 
       <ScoreHero criteria={crit} item={ch} plusMult={state.settings.plusMult} rank={rank} />
+      <CouplesCard ch={ch} />
       <Link to={`/comparar?col=${encodeURIComponent('waifu')}&ids=${ch.id}&pick=1`} className="btn small"><Icon name="rank" size={16} />Comparar con…</Link>
       <RankHistory colKey="waifu" id={ch.id} />
       <RatingEditor criteria={crit} item={ch} overMax={state.settings.overMax} underMin={state.settings.underMin} plusMult={state.settings.plusMult} objLabel="Como personaje" hints={hints} onChange={(scores, plus) => set({ scores, plus })} />

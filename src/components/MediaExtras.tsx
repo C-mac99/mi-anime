@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
-import { fetchMediaDetails, visibleCharacters, type MediaDetails } from '../lib/anilist';
+import { FRANCHISE_RELATIONS, fetchMediaDetails, visibleCharacters, type MediaDetails } from '../lib/anilist';
 import { uid, useStore } from '../lib/store';
 import type { Entry } from '../lib/types';
 import { Cover, useToast } from './ui';
@@ -66,7 +66,7 @@ export function MediaExtras({ e }: { e: Entry }) {
         <div className="col" style={{ gap: 8 }}>
           <h2 style={{ fontSize: 15, padding: '0 4px' }}>Obras relacionadas</h2>
           <div className="card list" style={{ padding: '2px 12px' }}>
-            {data.related.map(({ relation, media: m }) => {
+            {data.related.map(({ relation, type, media: m }) => {
               const mine = entryByAni.get(m.id);
               return (
                 <div key={m.id} className="row" style={{ padding: '9px 0', gap: 10 }}>
@@ -79,12 +79,15 @@ export function MediaExtras({ e }: { e: Entry }) {
                     <Link to={`/obra/${mine}`} className="small" style={{ fontWeight: 700, color: 'var(--mute)' }}>En tu lista ›</Link>
                   ) : (
                     <button className="link" onClick={() => {
-                      update((s) => ({ ...s, entries: [...s.entries, {
-                        id: uid(), kind: m.type === 'MANGA' ? 'manga' : 'anime', anilistId: m.id, title: m.title, cover: m.cover, color: m.color,
+                      const newId = uid();
+                      const kind = m.type === 'MANGA' ? 'manga' : 'anime';
+                      const fr = kind === e.kind && FRANCHISE_RELATIONS.has(type) ? state.franchises?.find((f) => f.members.includes(e.id)) : undefined;
+                      update((s) => ({ ...s, franchises: fr ? (s.franchises ?? []).map((f) => (f.id === fr.id ? { ...f, members: [...f.members, newId] } : f)) : s.franchises, entries: [...s.entries, {
+                        id: newId, kind, anilistId: m.id, title: m.title, cover: m.cover, color: m.color,
                         format: m.format, year: m.year, total: m.total, genres: m.genres.slice(0, 3), studio: m.studio,
                         scores: {}, plus: [], status: 'pendiente', progress: 0, addedAt: Date.now(),
                       }] }));
-                      show(`${m.title} agregada como Pendiente`);
+                      show(`${m.title} agregada como Pendiente${fr ? ` y sumada a ${fr.name}` : ''}`);
                     }}>Agregar</button>
                   )}
                 </div>

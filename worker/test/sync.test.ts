@@ -72,3 +72,10 @@ describe('validRecord franquicias', () => {
     expect(validRecord({ kind: 'franchise', id: 'f1', data: { name: 'x' }, deleted: false, ts: 1 })).toBe(true);
   });
 });
+
+describe('validRecord parejas', () => {
+  it('acepta parejas', async () => {
+    const { validRecord } = await import('../src/sync');
+    expect(validRecord({ kind: 'couple', id: 'p1', data: { a: {} }, deleted: false, ts: 1 })).toBe(true);
+  });
+});

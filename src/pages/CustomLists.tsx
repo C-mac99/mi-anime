@@ -8,6 +8,7 @@ export default function CustomLists() {
     { key: 'anime', name: 'Animes', href: '/ranking?col=anime&vista=tiers' },
     { key: 'manga', name: 'Mangas', href: '/ranking?col=manga&vista=tiers' },
     { key: 'waifu', name: 'Waifus', href: '/ranking?col=waifu&vista=tiers' },
+    { key: 'pareja', name: 'Parejas', href: '/ranking?col=pareja&vista=tiers' },
   ];
   const rows = [
     ...fixed.map((f) => ({ ...f, fixed: true })),

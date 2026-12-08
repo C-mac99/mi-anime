@@ -7,7 +7,7 @@ export interface RemoteRecord {
   rev?: number;
 }
 
-export const KINDS = new Set(['entry', 'character', 'list', 'criteria', 'settings', 'pref', 'history', 'franchise']);
+export const KINDS = new Set(['entry', 'character', 'list', 'criteria', 'settings', 'pref', 'history', 'franchise', 'couple']);
 
 interface Row { kind: string; id: string; data: string | null; deleted: number; ts: number; rev: number }
 

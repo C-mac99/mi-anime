@@ -23,6 +23,8 @@ import ImportMal from './pages/ImportMal';
 import Duels from './pages/Duels';
 import Compare from './pages/Compare';
 import FranchisePage from './pages/FranchisePage';
+import AddCouple from './pages/AddCouple';
+import CoupleDetail from './pages/CoupleDetail';
 
 const TABS: [string, string, string][] = [
   ['/', 'Inicio', 'home'],
@@ -62,6 +64,8 @@ function Shell() {
         <Route path="/duelos" element={<Duels />} />
         <Route path="/comparar" element={<Compare />} />
         <Route path="/franquicia/:id" element={<FranchisePage />} />
+        <Route path="/agregar-pareja" element={<AddCouple />} />
+        <Route path="/pareja/:id" element={<CoupleDetail />} />
         <Route path="*" element={<Home />} />
       </Routes>
       {TAB_PATHS.includes(loc.pathname) && (

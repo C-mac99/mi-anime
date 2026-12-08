@@ -117,7 +117,7 @@ function RankList({ ranked, moves }: { ranked: { item: CollectionItem; score: nu
             <span style={{ fontSize: 14, fontWeight: 800, color: pos <= 3 ? 'var(--acc)' : 'var(--mute)' }}>{pos}</span>
             <MoveBadge m={moves?.get(item.id)} />
           </span>
-          <Cover src={item.image} name={item.name} w={40} h={56} radius={10} fontSize={11} />
+          <Cover src={item.image} src2={item.image2} pair={item.pair} name={item.name} w={40} h={56} radius={10} fontSize={11} />
           <div className="grow col" style={{ gap: 3 }}>
             <span className="ellipsis" style={{ fontSize: 14, fontWeight: 700 }}>{item.name}</span>
             <span className="small muted ellipsis">{[item.sub, ...(item.badges ?? []), quick ? 'nota rápida' : item.provisional ? 'provisional' : '', tied ? 'empate' : ''].filter(Boolean).join(' · ')}</span>
@@ -156,7 +156,7 @@ export function TierBoard({ ranked, moves }: { ranked: { item: CollectionItem; s
                   <div className="items">
                     {items.map(({ item, score, tied, quick, pos }) => (
                       <Link to={item.href} key={item.id} className={'tile' + (big ? ' big' : '')} title={`#${pos} ${item.name} · ${fmt(score)}${quick ? ' (nota rápida)' : ''}`} style={{ background: 'var(--soft)' }}>
-                        <Cover src={item.image} name={item.name} w={big ? 76 : 50} h={big ? 106 : 70} radius={big ? 12 : 10} fontSize={big ? 15 : 12} />
+                        <Cover src={item.image} src2={item.image2} pair={item.pair} name={item.name} w={big ? 76 : 50} h={big ? 106 : 70} radius={big ? 12 : 10} fontSize={big ? 15 : 12} />
                         {big && <span className="rank">{pos}</span>}
                         {!!item.badges?.length && <span className="badge" title={item.badges.join(' · ')}>{item.badges[0] === 'Belleza+' ? 'B+' : item.badges[0][0] + '+'}</span>}
                         <MoveBadge m={moves?.get(item.id)} tile />

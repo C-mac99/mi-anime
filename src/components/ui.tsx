@@ -31,9 +31,18 @@ export function Icon({ name, size = 20, fill = false }: { name: keyof typeof PAT
   );
 }
 
-export function Cover({ src, name, w, h, radius = 12, fontSize = 14 }: { src?: string; name: string; w: number | string; h: number; radius?: number; fontSize?: number }) {
+export function Cover({ src, src2, pair, name, w, h, radius = 12, fontSize = 14 }: { src?: string; src2?: string; pair?: boolean; name: string; w: number | string; h: number; radius?: number; fontSize?: number }) {
   const [broken, setBroken] = useState(false);
   useEffect(() => setBroken(false), [src]);
+  if (pair) {
+    const [n1, n2 = ''] = name.split(' × ');
+    return (
+      <div className="cover" style={{ width: w, height: h, borderRadius: radius, gap: 1, background: 'var(--track)' }}>
+        <div style={{ flex: 1, height: '100%', overflow: 'hidden' }}><Cover src={src} name={n1} w="100%" h={h} radius={0} fontSize={fontSize * 0.8} /></div>
+        <div style={{ flex: 1, height: '100%', overflow: 'hidden' }}><Cover src={src2} name={n2 || n1} w="100%" h={h} radius={0} fontSize={fontSize * 0.8} /></div>
+      </div>
+    );
+  }
   return (
     <div className="cover" style={{ width: w, height: h, borderRadius: radius, background: paletteFor(name), fontSize }}>
       {src && !broken ? <img src={src} alt="" loading="lazy" onError={() => setBroken(true)} /> : initials(name)}

@@ -1,14 +1,14 @@
 import { Link } from 'react-router-dom';
 import { useState } from 'react';
 import { normalize, useStore } from '../lib/store';
-import { defaultAnimeCriteria, defaultMangaCriteria, defaultWaifuCriteria, initialState } from '../lib/defaults';
+import { defaultAnimeCriteria, defaultCoupleCriteria, defaultMangaCriteria, defaultWaifuCriteria, initialState } from '../lib/defaults';
 import { BackBar, Icon, Seg, useToast } from '../components/ui';
 import { CriteriaEditor } from '../components/CriteriaEditor';
 import { AccountCard } from '../components/AccountCard';
 import { useSync } from '../lib/SyncProvider';
 
-type Key = 'anime' | 'manga' | 'waifu';
-const DEFAULTS: Record<Key, () => ReturnType<typeof defaultAnimeCriteria>> = { anime: defaultAnimeCriteria, manga: defaultMangaCriteria, waifu: defaultWaifuCriteria };
+type Key = 'anime' | 'manga' | 'waifu' | 'pareja';
+const DEFAULTS: Record<Key, () => ReturnType<typeof defaultAnimeCriteria>> = { anime: defaultAnimeCriteria, manga: defaultMangaCriteria, waifu: defaultWaifuCriteria, pareja: defaultCoupleCriteria };
 
 export default function Settings() {
   const { state, update, replaceAll } = useStore();
@@ -53,9 +53,9 @@ export default function Settings() {
       <AccountCard />
 
       <h2 style={{ padding: '0 4px' }}>Criterios y pesos</h2>
-      <Seg value={key} onChange={setKey} options={[['anime', 'Anime'], ['manga', 'Manga'], ['waifu', 'Waifus']]} />
+      <Seg compact value={key} onChange={setKey} options={[['anime', 'Anime'], ['manga', 'Manga'], ['waifu', 'Waifus'], ['pareja', 'Parejas']]} />
       <CriteriaEditor criteria={state.criteria[key]} onChange={(c) => update((s) => ({ ...s, criteria: { ...s.criteria, [key]: c } }))} />
-      <button className="link" style={{ alignSelf: 'flex-start' }} onClick={() => confirm('¿Volver a los criterios y pesos originales? Tus notas se conservan.') && update((s) => ({ ...s, criteria: { ...s.criteria, [key]: DEFAULTS[key]() } }))}>Restablecer criterios de {key === 'waifu' ? 'waifus' : key}</button>
+      <button className="link" style={{ alignSelf: 'flex-start' }} onClick={() => confirm('¿Volver a los criterios y pesos originales? Tus notas se conservan.') && update((s) => ({ ...s, criteria: { ...s.criteria, [key]: DEFAULTS[key]() } }))}>Restablecer criterios de {key === 'waifu' ? 'waifus' : key === 'pareja' ? 'parejas' : key}</button>
 
       <h2 style={{ padding: '0 4px', marginTop: 8 }}>Reglas</h2>
       <div className="card list" style={{ padding: '2px 14px' }}>

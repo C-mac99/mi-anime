@@ -18,7 +18,7 @@ describe('fetchMediaDetails', () => {
     } } }), { status: 200 })));
     const d = await fetchMediaDetails(9253);
     expect(d.characters.map((c) => [c.name, c.role, c.gender])).toEqual([['Kurisu Makise', 'Principal', 'Female'], ['Rintarou Okabe', 'Principal', 'Male'], ['Mayuri Shiina', 'Secundario', 'Female']]);
-    expect(d.related[0]).toMatchObject({ relation: 'Secuela', media: { id: 30484, type: 'ANIME', title: 'Steins;Gate 0', cover: 'sg0.png', total: 23, year: 2018 } });
+    expect(d.related[0]).toMatchObject({ relation: 'Secuela', type: 'SEQUEL', media: { id: 30484, type: 'ANIME', title: 'Steins;Gate 0', cover: 'sg0.png', total: 23, year: 2018 } });
     expect(d.related[1]).toMatchObject({ relation: 'Adaptación', media: { type: 'MANGA', total: 20 } });
   });
 });

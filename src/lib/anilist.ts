@@ -210,7 +210,7 @@ export async function searchCharactersBatch(
   return { results, error, stats };
 }
 
-const FRANCHISE_RELATIONS = new Set(['PREQUEL', 'SEQUEL', 'PARENT', 'SIDE_STORY']);
+export const FRANCHISE_RELATIONS = new Set(['PREQUEL', 'SEQUEL', 'PARENT', 'SIDE_STORY']);
 
 /** Relaciones de franquicia (secuela, precuela, historia principal o paralela) del mismo tipo, de a 50 por consulta. */
 export async function fetchRelations(
@@ -245,7 +245,7 @@ export async function fetchRelations(
 }
 
 export interface MediaCharacter { id: number; name: string; image?: string; gender: string | null; role: string }
-export interface MediaDetails { characters: MediaCharacter[]; related: { relation: string; media: MediaResult }[] }
+export interface MediaDetails { characters: MediaCharacter[]; related: { relation: string; type: string; media: MediaResult }[] }
 
 const ROLE: Record<string, string> = { MAIN: 'Principal', SUPPORTING: 'Secundario', BACKGROUND: 'De fondo' };
 const RELATION: Record<string, string> = {
@@ -273,6 +273,6 @@ export async function fetchMediaDetails(anilistId: number): Promise<MediaDetails
       gender: e.node.gender ?? null, role: ROLE[e.role] ?? e.role,
     })),
     related: (d.Media.relations?.edges ?? []).filter((e) => e.node?.type === 'ANIME' || e.node?.type === 'MANGA')
-      .map((e) => ({ relation: relationLabel(e.relationType), media: toMedia(e.node) })),
+      .map((e) => ({ relation: relationLabel(e.relationType), type: e.relationType, media: toMedia(e.node) })),
   };
 }

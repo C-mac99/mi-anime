@@ -1,4 +1,4 @@
-import type { AppState, Character, Criterion, CustomList, Entry, Franchise, Settings } from './types';
+import type { AppState, Character, Couple, Criterion, CustomList, Entry, Franchise, Settings } from './types';
 import type { Snapshot } from './history';
 
 export type RecKey = string;
@@ -32,11 +32,12 @@ export function toRecords(s: AppState): Map<RecKey, { kind: string; id: string; 
   for (const e of s.entries) put('entry', e.id, e);
   for (const c of s.characters) put('character', c.id, c);
   for (const l of s.lists) put('list', l.id, l);
-  for (const k of ['anime', 'manga', 'waifu'] as const) put('criteria', k, s.criteria[k]);
+  for (const k of ['anime', 'manga', 'waifu', 'pareja'] as const) put('criteria', k, s.criteria[k]);
   put('settings', 'main', s.settings);
   for (const [k, winner] of Object.entries(s.prefs)) put('pref', k, { winner });
   for (const [k, snaps] of Object.entries(s.history ?? {})) put('history', k, snaps);
   for (const f of s.franchises ?? []) put('franchise', f.id, f);
+  for (const c of s.couples ?? []) put('couple', c.id, c);
   return m;
 }
 
@@ -141,12 +142,13 @@ function putRecord(s: AppState, kind: string, id: string, data: unknown): AppSta
     case 'character': return { ...s, characters: upsert(s.characters, data as Character) };
     case 'list': return { ...s, lists: upsert(s.lists, data as CustomList) };
     case 'criteria':
-      if (id !== 'anime' && id !== 'manga' && id !== 'waifu') return s;
+      if (id !== 'anime' && id !== 'manga' && id !== 'waifu' && id !== 'pareja') return s;
       return { ...s, criteria: { ...s.criteria, [id]: data as Criterion[] } };
     case 'settings': return { ...s, settings: { ...s.settings, ...(data as Settings) } };
     case 'pref': return { ...s, prefs: { ...s.prefs, [id]: (data as { winner: string }).winner } };
     case 'history': return { ...s, history: { ...(s.history ?? {}), [id]: data as Snapshot[] } };
     case 'franchise': return { ...s, franchises: upsert(s.franchises ?? [], data as Franchise) };
+    case 'couple': return { ...s, couples: upsert(s.couples ?? [], data as Couple) };
     default: return s;
   }
 }
@@ -159,6 +161,7 @@ function removeRecord(s: AppState, kind: string, id: string): AppState {
     case 'pref': { const prefs = { ...s.prefs }; delete prefs[id]; return { ...s, prefs }; }
     case 'history': { const history = { ...(s.history ?? {}) }; delete history[id]; return { ...s, history }; }
     case 'franchise': return { ...s, franchises: (s.franchises ?? []).filter((x) => x.id !== id) };
+    case 'couple': return { ...s, couples: (s.couples ?? []).filter((x) => x.id !== id) };
     default: return s;
   }
 }

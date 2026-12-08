@@ -72,7 +72,7 @@ describe('runSync', () => {
     const h = harness(start, { push: vi.fn(async () => { throw new TypeError('Failed to fetch'); }) });
     const res = await h.run();
     expect(res.status).toBe('offline');
-    expect(res.pending).toBe(5); // personaje + 3 criterios + ajustes
+    expect(res.pending).toBe(6); // personaje + 4 grupos de criterios + ajustes
     expect(h.state).toBe(start);
   });
 

@@ -34,15 +34,24 @@ export const defaultWaifuCriteria = (): Criterion[] => [
   c('momentos', 'Momentos memorables', 'pers', 10),
 ];
 
+export const defaultCoupleCriteria = (): Criterion[] => [
+  c('quimica', 'Química', 'obj', 25),
+  c('desarrollo', 'Desarrollo de la relación', 'obj', 25),
+  c('final', 'Final / desenlace', 'obj', 15, true),
+  c('momentos', 'Momentos memorables', 'pers', 15),
+  c('carino', 'Cariño personal', 'pers', 20),
+];
+
 export const initialState = (): AppState => ({
   version: 1,
   entries: [],
   characters: [],
   lists: [],
-  criteria: { anime: defaultAnimeCriteria(), manga: defaultMangaCriteria(), waifu: defaultWaifuCriteria() },
+  criteria: { anime: defaultAnimeCriteria(), manga: defaultMangaCriteria(), waifu: defaultWaifuCriteria(), pareja: defaultCoupleCriteria() },
   prefs: {},
   history: {},
   franchises: [],
+  couples: [],
   settings: { overMax: 15, underMin: -5, plusMult: 2 },
 });
 

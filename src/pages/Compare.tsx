@@ -35,7 +35,7 @@ export default function Compare() {
           return (
             <div key={it.id} className="card col" style={{ flex: 1, minWidth: 0, padding: 8, gap: 5, alignItems: 'center', textAlign: 'center', position: 'relative' }}>
               <button aria-label={`Quitar ${it.name}`} onClick={() => setIds(ids.filter((x) => x !== it.id))} style={{ position: 'absolute', top: 4, right: 4, zIndex: 1, width: 26, height: 26, border: 0, borderRadius: 99, background: 'rgba(15,15,18,0.75)', color: '#fff', display: 'flex', alignItems: 'center', justifyContent: 'center' }}><Icon name="close" size={14} /></button>
-              <Link to={it.href} style={{ width: '100%' }}><Cover src={it.image} name={it.name} w="100%" h={items.length === 3 ? 130 : 170} radius={12} fontSize={20} /></Link>
+              <Link to={it.href} style={{ width: '100%' }}><Cover src={it.image} src2={it.image2} pair={it.pair} name={it.name} w="100%" h={items.length === 3 ? 130 : 170} radius={12} fontSize={20} /></Link>
               <span className="ellipsis" style={{ fontSize: 13, fontWeight: 800, maxWidth: '100%' }}>{it.name}</span>
               <span style={{ fontSize: 20, fontWeight: 800, color: 'var(--acc)' }}>{sc.quick ? '~' : ''}{fmt(sc.score)}</span>
               <div className="row" style={{ gap: 4, justifyContent: 'center', flexWrap: 'wrap' }}>
