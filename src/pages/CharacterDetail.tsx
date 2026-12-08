@@ -8,6 +8,7 @@ import { BackBar, Cover, Empty, Icon, Sheet } from '../components/ui';
 import { searchCharacters, type CharacterResult } from '../lib/anilist';
 import { withAniListPhoto } from '../lib/characterPhoto';
 import { RatingEditor, ScoreHero } from '../components/RatingEditor';
+import { RankHistory } from '../components/RankHistory';
 
 export default function CharacterDetail() {
   const { id = '' } = useParams();
@@ -45,6 +46,7 @@ export default function CharacterDetail() {
       </div>
 
       <ScoreHero criteria={crit} item={ch} plusMult={state.settings.plusMult} rank={rank} />
+      <RankHistory colKey="waifu" id={ch.id} />
       <RatingEditor criteria={crit} item={ch} overMax={state.settings.overMax} underMin={state.settings.underMin} plusMult={state.settings.plusMult} objLabel="Como personaje" hints={hints} onChange={(scores, plus) => set({ scores, plus })} />
 
       <button className="btn danger" onClick={() => {

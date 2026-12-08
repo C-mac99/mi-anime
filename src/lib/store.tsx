@@ -28,6 +28,7 @@ export function normalize(raw: Partial<AppState> | undefined): AppState {
     criteria: { ...base.criteria, ...(raw.criteria ?? {}) },
     settings: { ...base.settings, ...(raw.settings ?? {}) },
     prefs: raw.prefs ?? {},
+    history: raw.history ?? {},
     entries: raw.entries ?? [],
     characters: raw.characters ?? [],
     lists: raw.lists ?? [],

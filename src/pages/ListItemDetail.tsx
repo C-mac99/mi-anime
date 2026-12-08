@@ -3,6 +3,7 @@ import { dropPrefs, getCollection, patchListItem, rankCollection, useStore } fro
 import { pickImage } from '../lib/image';
 import { BackBar, Cover, Empty, Icon } from '../components/ui';
 import { RatingEditor, ScoreHero } from '../components/RatingEditor';
+import { RankHistory } from '../components/RankHistory';
 
 export default function ListItemDetail() {
   const { id = '', itemId = '' } = useParams();
@@ -29,6 +30,7 @@ export default function ListItemDetail() {
         </div>
       </div>
       <ScoreHero criteria={list.criteria} item={item} plusMult={state.settings.plusMult} rank={rank} />
+      <RankHistory colKey={"list:" + list.id} id={item.id} />
       <RatingEditor criteria={list.criteria} item={item} overMax={state.settings.overMax} underMin={state.settings.underMin} plusMult={state.settings.plusMult} onChange={(scores, plus) => set({ scores, plus })} />
       <button className="btn danger" onClick={() => {
         if (!confirm(`¿Quitar ${item.name} de la lista?`)) return;

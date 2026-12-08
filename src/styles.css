@@ -125,3 +125,8 @@ label.lbl { display: flex; flex-direction: column; gap: 6px; font-size: 12px; fo
 .tile .badge { position: absolute; top: 3px; right: 3px; min-width: 20px; height: 16px; padding: 0 4px; border-radius: 99px; background: #F79AB0; color: #1A0A0E; font-size: 9px; font-weight: 800; display: flex; align-items: center; justify-content: center; box-shadow: 0 1px 4px rgba(0,0,0,0.4); }
 .tier .letter.premium { box-shadow: 0 0 0 2px #E8B931, 0 0 22px rgba(245,241,242,0.25); }
 .tag.beauty { background: rgba(247,154,176,0.18); color: #F79AB0; }
+.move { font-size: 10px; font-weight: 800; line-height: 1; white-space: nowrap; }
+.move.up { color: #4ADE80; }
+.move.down { color: #F87171; }
+.move.new { color: #60A5FA; font-size: 8px; }
+.move.on-tile { position: absolute; left: 3px; bottom: 22px; padding: 2px 4px; border-radius: 6px; background: rgba(15,15,18,0.82); }

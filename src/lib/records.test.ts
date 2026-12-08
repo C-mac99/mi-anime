@@ -93,3 +93,14 @@ describe('localChanges', () => {
     expect(localChanges(local, meta, 40)).toEqual([]);
   });
 });
+
+describe('historial de rankings', () => {
+  it('se sincroniza como un registro por colección', () => {
+    const s = sample();
+    s.history = { waifu: [{ day: '2026-12-01', order: ['c1'] }] };
+    const recs = toRecords(s);
+    expect(recs.get('history:waifu')?.data).toEqual([{ day: '2026-12-01', order: ['c1'] }]);
+    const { state } = applyRemote(initialState(), empty(), [...recs.values()].map((r) => ({ ...r, deleted: false, ts: 5 })));
+    expect(state.history).toEqual({ waifu: [{ day: '2026-12-01', order: ['c1'] }] });
+  });
+});

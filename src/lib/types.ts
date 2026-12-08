@@ -1,3 +1,5 @@
+import type { Snapshot } from './history';
+
 export type Group = 'obj' | 'pers';
 
 export interface Criterion {
@@ -89,5 +91,7 @@ export interface AppState {
   criteria: { anime: Criterion[]; manga: Criterion[]; waifu: Criterion[] };
   /** Desempates: clave "colección:idA|idB" (ids ordenados) → id ganador */
   prefs: Record<string, string>;
+  /** Fotos diarias de cada ranking (clave de colección → fotos). */
+  history?: Record<string, Snapshot[]>;
   settings: Settings;
 }

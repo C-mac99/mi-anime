@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { TIERS, tierInk, tierOf, type TierStep } from '../lib/defaults';
+import { baselineFor, dayKey, movementOf, type Movement } from '../lib/history';
 import { fmt } from '../lib/scoring';
 import { rankCollection, useStore, type Collection, type CollectionItem } from '../lib/store';
 import type { Criterion } from '../lib/types';
@@ -8,13 +9,15 @@ import { Cover, Empty, Icon, Seg, Sheet, Switch, TierPill } from './ui';
 
 interface View {
   preset: string;
+  /** Días hacia atrás para las flechas de cambio (0 = sin flechas). */
+  since: number;
   over: boolean;
   under: boolean;
   disabled: string[];
   weights: Record<string, number>;
 }
 
-const baseView = (): View => ({ preset: 'general', over: true, under: true, disabled: [], weights: {} });
+const baseView = (): View => ({ preset: 'general', since: 7, over: true, under: true, disabled: [], weights: {} });
 
 function focusWeights(criteria: Criterion[], id: string): Record<string, number> {
   const others = criteria.filter((c) => c.id !== id);
@@ -47,6 +50,13 @@ export function RankingView({ col, mode, onMode }: { col: Collection; mode: 'lis
     weights: view.weights,
   }), [view, state.settings.plusMult, col.criteria]);
   const { ranked, unrated } = useMemo(() => rankCollection(state, col, opts), [state, col, opts]);
+  const moves = useMemo(() => {
+    const m = new Map<string, Movement>();
+    if (!view.since) return m;
+    const base = baselineFor(state.history?.[col.key] ?? [], dayKey(new Date()), view.since);
+    for (const r of ranked) { const mv = movementOf(base, r.item.id, r.pos); if (mv) m.set(r.item.id, mv); }
+    return m;
+  }, [state.history, col.key, view.since, ranked]);
 
   const presets: [string, string][] = [['general', 'General'], ...col.criteria.map((c) => [c.id, c.name] as [string, string])];
   const pickPreset = (id: string) => setView({ ...view, preset: id, weights: id === 'general' ? {} : focusWeights(col.criteria, id) });
@@ -70,7 +80,14 @@ export function RankingView({ col, mode, onMode }: { col: Collection; mode: 'lis
       {ranked.length === 0 && unrated.length === 0 && <Empty title="Todavía no hay nada aquí">Agrega y califica elementos para ver tu ranking.</Empty>}
       {ranked.length === 0 && unrated.length > 0 && <Empty title="Aún no hay calificaciones">Califica al menos un criterio para que entre al ranking.</Empty>}
 
-      {mode === 'lista' ? <RankList ranked={ranked} /> : <TierBoard ranked={ranked} />}
+      <div className="row" style={{ gap: 6, flexWrap: 'wrap' }}>
+        <span className="small muted" style={{ fontWeight: 600 }}>Cambios:</span>
+        {([[1, 'ayer'], [7, '7 días'], [30, '30 días'], [0, 'ocultar']] as [number, string][]).map(([d, l]) => (
+          <button key={d} className={'chip' + (view.since === d ? ' on' : '')} style={{ height: 30, padding: '0 10px', fontSize: 12 }} onClick={() => setView({ ...view, since: d })}>{l}</button>
+        ))}
+      </div>
+
+      {mode === 'lista' ? <RankList ranked={ranked} moves={moves} /> : <TierBoard ranked={ranked} moves={moves} />}
 
       {unrated.length > 0 && (
         <div className="col">
@@ -86,13 +103,16 @@ export function RankingView({ col, mode, onMode }: { col: Collection; mode: 'lis
   );
 }
 
-function RankList({ ranked }: { ranked: { item: CollectionItem; score: number; pos: number; tied: boolean; quick: boolean }[] }) {
+function RankList({ ranked, moves }: { ranked: { item: CollectionItem; score: number; pos: number; tied: boolean; quick: boolean }[]; moves?: Map<string, Movement> }) {
   if (!ranked.length) return null;
   return (
     <div className="card list" style={{ padding: '2px 14px' }}>
       {ranked.map(({ item, score, pos, tied, quick }) => (
         <Link key={item.id} to={item.href} className="row" style={{ padding: '10px 0' }}>
-          <span style={{ width: 28, fontSize: 14, fontWeight: 800, color: pos <= 3 ? 'var(--acc)' : 'var(--mute)' }}>{pos}</span>
+          <span className="col" style={{ width: 30, gap: 0, alignItems: 'flex-start' }}>
+            <span style={{ fontSize: 14, fontWeight: 800, color: pos <= 3 ? 'var(--acc)' : 'var(--mute)' }}>{pos}</span>
+            <MoveBadge m={moves?.get(item.id)} />
+          </span>
           <Cover src={item.image} name={item.name} w={40} h={56} radius={10} fontSize={11} />
           <div className="grow col" style={{ gap: 3 }}>
             <span className="ellipsis" style={{ fontSize: 14, fontWeight: 700 }}>{item.name}</span>
@@ -106,7 +126,7 @@ function RankList({ ranked }: { ranked: { item: CollectionItem; score: number; p
   );
 }
 
-export function TierBoard({ ranked }: { ranked: { item: CollectionItem; score: number; pos: number; tied: boolean; quick: boolean }[] }) {
+export function TierBoard({ ranked, moves }: { ranked: { item: CollectionItem; score: number; pos: number; tied: boolean; quick: boolean }[]; moves?: Map<string, Movement> }) {
   const groups = new Map<TierStep, typeof ranked>();
   for (const r of ranked) {
     const t = tierOf(r.score, r.pos);
@@ -135,6 +155,7 @@ export function TierBoard({ ranked }: { ranked: { item: CollectionItem; score: n
                         <Cover src={item.image} name={item.name} w={big ? 76 : 50} h={big ? 106 : 70} radius={big ? 12 : 10} fontSize={big ? 15 : 12} />
                         {big && <span className="rank">{pos}</span>}
                         {!!item.badges?.length && <span className="badge" title={item.badges.join(' · ')}>{item.badges[0] === 'Belleza+' ? 'B+' : item.badges[0][0] + '+'}</span>}
+                        <MoveBadge m={moves?.get(item.id)} tile />
                         {tied && <span className="tie" style={item.badges?.length ? { right: 26 } : undefined} aria-label="empate">=</span>}
                         <span className={'s' + (score >= 100 ? ' ex' : '') + (quick ? ' quick' : '')} style={{ position: 'absolute' }}>{quick ? '~' : ''}{fmt(score)}</span>
                       </Link>
@@ -215,4 +236,13 @@ function AdjustSheet({ col, view, setView, onClose }: { col: Collection; view: V
       <button className="btn primary" onClick={onClose}>Ver resultado</button>
     </Sheet>
   );
+}
+
+/** Flecha de cambio de puesto, estilo Smash: ▲3 / ▼2 / NUEVA. */
+export function MoveBadge({ m, tile }: { m?: Movement; tile?: boolean }) {
+  if (!m) return null;
+  if ('isNew' in m) return <span className={'move new' + (tile ? ' on-tile' : '')}>NUEVA</span>;
+  if (!m.delta) return null;
+  const up = m.delta > 0;
+  return <span className={'move ' + (up ? 'up' : 'down') + (tile ? ' on-tile' : '')} aria-label={up ? `subió ${m.delta}` : `bajó ${-m.delta}`}>{up ? '▲' : '▼'}{Math.abs(m.delta)}</span>;
 }

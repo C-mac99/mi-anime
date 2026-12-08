@@ -3,6 +3,7 @@ import { useEffect } from 'react';
 import { StoreProvider, useStore } from './lib/store';
 import { SyncProvider } from './lib/SyncProvider';
 import { Icon } from './components/ui';
+import { HistoryRecorder } from './components/HistoryRecorder';
 import Home from './pages/Home';
 import ListPage from './pages/ListPage';
 import AddEntry from './pages/AddEntry';
@@ -36,6 +37,7 @@ function Shell() {
   if (!ready) return <div className="empty" style={{ minHeight: '100dvh', justifyContent: 'center' }}><div className="spinner" /></div>;
   return (
     <div className="app">
+      <HistoryRecorder />
       <Routes>
         <Route path="/" element={<Home />} />
         <Route path="/lista" element={<ListPage />} />

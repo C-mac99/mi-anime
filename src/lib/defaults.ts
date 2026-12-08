@@ -41,6 +41,7 @@ export const initialState = (): AppState => ({
   lists: [],
   criteria: { anime: defaultAnimeCriteria(), manga: defaultMangaCriteria(), waifu: defaultWaifuCriteria() },
   prefs: {},
+  history: {},
   settings: { overMax: 15, underMin: -5, plusMult: 2 },
 });
 

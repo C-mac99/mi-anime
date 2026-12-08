@@ -58,3 +58,10 @@ describe('pullSince entrega un cursor coherente', () => {
     expect(res.rev).toBe(PULL_PAGE);
   });
 });
+
+describe('validRecord', () => {
+  it('acepta el historial de rankings', async () => {
+    const { validRecord } = await import('../src/sync');
+    expect(validRecord({ kind: 'history', id: 'waifu', data: [], deleted: false, ts: 1 })).toBe(true);
+  });
+});

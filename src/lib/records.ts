@@ -1,4 +1,5 @@
 import type { AppState, Character, Criterion, CustomList, Entry, Settings } from './types';
+import type { Snapshot } from './history';
 
 export type RecKey = string;
 
@@ -34,6 +35,7 @@ export function toRecords(s: AppState): Map<RecKey, { kind: string; id: string; 
   for (const k of ['anime', 'manga', 'waifu'] as const) put('criteria', k, s.criteria[k]);
   put('settings', 'main', s.settings);
   for (const [k, winner] of Object.entries(s.prefs)) put('pref', k, { winner });
+  for (const [k, snaps] of Object.entries(s.history ?? {})) put('history', k, snaps);
   return m;
 }
 
@@ -142,6 +144,7 @@ function putRecord(s: AppState, kind: string, id: string, data: unknown): AppSta
       return { ...s, criteria: { ...s.criteria, [id]: data as Criterion[] } };
     case 'settings': return { ...s, settings: { ...s.settings, ...(data as Settings) } };
     case 'pref': return { ...s, prefs: { ...s.prefs, [id]: (data as { winner: string }).winner } };
+    case 'history': return { ...s, history: { ...(s.history ?? {}), [id]: data as Snapshot[] } };
     default: return s;
   }
 }
@@ -152,6 +155,7 @@ function removeRecord(s: AppState, kind: string, id: string): AppState {
     case 'character': return { ...s, characters: s.characters.filter((x) => x.id !== id) };
     case 'list': return { ...s, lists: s.lists.filter((x) => x.id !== id) };
     case 'pref': { const prefs = { ...s.prefs }; delete prefs[id]; return { ...s, prefs }; }
+    case 'history': { const history = { ...(s.history ?? {}) }; delete history[id]; return { ...s, history }; }
     default: return s;
   }
 }

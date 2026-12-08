@@ -5,6 +5,7 @@ import { pickImage } from '../lib/image';
 import type { Status } from '../lib/types';
 import { BackBar, Cover, Empty, Icon } from '../components/ui';
 import { RatingEditor, ScoreHero } from '../components/RatingEditor';
+import { RankHistory } from '../components/RankHistory';
 
 export default function EntryDetail() {
   const { id = '' } = useParams();
@@ -62,6 +63,7 @@ export default function EntryDetail() {
       ) : (
         <>
           <ScoreHero criteria={crit} item={e} plusMult={state.settings.plusMult} rank={rank} extra={e.status !== 'completado' ? `Calificación provisional (${STATUS_LABEL[e.status].toLowerCase()})` : undefined} />
+          <RankHistory colKey={e.kind} id={e.id} />
           <RatingEditor criteria={crit} item={e} overMax={state.settings.overMax} underMin={state.settings.underMin} plusMult={state.settings.plusMult} onChange={(scores, plus) => set({ scores, plus })} />
         </>
       )}
