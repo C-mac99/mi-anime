@@ -83,6 +83,8 @@ export interface CollectionItem extends Rateable {
   /** Segunda foto y marca de pareja. */
   image2?: string;
   pair?: boolean;
+  /** Grupo dentro de una lista (juego / franquicia). */
+  group?: string;
 }
 
 export interface Collection {
@@ -106,6 +108,7 @@ const charItem = (c: Character): CollectionItem => ({
 const listItem = (l: CustomList, i: ListItem, ch?: Character): CollectionItem => ({
   id: i.id, scores: i.scores, plus: i.plus, name: i.name, sub: i.subtitle ?? '',
   image: i.customImage || (ch ? ch.customImage || ch.image : undefined) || i.image, href: `/tiers/${l.id}/item/${i.id}`,
+  ...(i.group ? { group: i.group } : {}),
 });
 
 export function getCollection(state: AppState, key: string): Collection | null {

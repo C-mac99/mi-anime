@@ -1,7 +1,7 @@
 import { Link, useNavigate, useParams } from 'react-router-dom';
 import { dropPrefs, getCollection, patchListItem, rankCollection, useStore } from '../lib/store';
 import { pickImage } from '../lib/image';
-import { BackBar, Cover, Empty, Icon } from '../components/ui';
+import { BackBar, Cover, Empty, GroupField, Icon } from '../components/ui';
 import { RatingEditor, ScoreHero } from '../components/RatingEditor';
 import { RankHistory } from '../components/RankHistory';
 
@@ -29,6 +29,7 @@ export default function ListItemDetail() {
           <span className="small muted">Toca la imagen para cambiarla</span>
         </div>
       </div>
+      {list.items.some((i) => i.group) && <GroupField groups={[...new Set(list.items.map((i) => i.group).filter(Boolean) as string[])]} value={item.group ?? ''} onChange={(g) => set({ group: g || undefined })} />}
       <ScoreHero criteria={list.criteria} item={item} plusMult={state.settings.plusMult} rank={rank} />
       <Link to={`/comparar?col=${encodeURIComponent('list:' + list.id)}&ids=${item.id}&pick=1`} className="btn small"><Icon name="rank" size={16} />Comparar con…</Link>
       <RankHistory colKey={"list:" + list.id} id={item.id} />

@@ -60,3 +60,13 @@ describe('dayKey', () => {
     expect(dayKey(new Date(2026, 0, 5, 23, 59))).toBe('2026-01-05');
   });
 });
+
+describe('onlyIds', () => {
+  it('deja en la foto solo los elementos del filtro, con sus puestos dentro del grupo', async () => {
+    const { onlyIds, movementOf } = await import('./history');
+    const base = onlyIds({ day: '2026-01-01', order: ['g1', 'h1', 'g2', 'h2'] }, new Set(['g1', 'g2']));
+    expect(base?.order).toEqual(['g1', 'g2']);
+    expect(movementOf(base, 'g2', 1)).toEqual({ delta: 1 });
+    expect(onlyIds(undefined, new Set())).toBeUndefined();
+  });
+});

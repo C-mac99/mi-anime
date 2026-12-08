@@ -4,7 +4,7 @@ import { searchCharacters, searchMedia } from '../lib/anilist';
 import { uid, useStore } from '../lib/store';
 import { isUrl, pickImage } from '../lib/image';
 import type { ListItem } from '../lib/types';
-import { BackBar, Cover, Empty, Icon, Seg } from '../components/ui';
+import { BackBar, Cover, Empty, GroupField, Icon, Seg } from '../components/ui';
 
 type Src = 'manual' | 'anime' | 'manga' | 'personaje' | 'mios';
 interface Hit { key: string; name: string; subtitle?: string; image?: string }
@@ -20,6 +20,8 @@ export default function AddListItem() {
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState('');
   const [form, setForm] = useState({ name: '', subtitle: '', image: '', link: '' });
+  const groups = [...new Set(list?.items.map((i) => i.group).filter(Boolean) as string[])];
+  const [group, setGroup] = useState('');
 
   useEffect(() => {
     setError('');
@@ -47,7 +49,7 @@ export default function AddListItem() {
 
   const add = (data: Partial<ListItem>) => {
     const iid = uid();
-    const item: ListItem = { id: iid, name: '', scores: {}, plus: [], addedAt: Date.now(), ...data };
+    const item: ListItem = { id: iid, name: '', scores: {}, plus: [], addedAt: Date.now(), ...(group.trim() ? { group: group.trim() } : {}), ...data };
     update((s) => ({ ...s, lists: s.lists.map((l) => (l.id === list.id ? { ...l, items: [...l.items, item] } : l)) }));
     nav(`/tiers/${list.id}/item/${iid}`, { replace: true });
   };
@@ -55,6 +57,7 @@ export default function AddListItem() {
   return (
     <div className="page sub">
       <BackBar title={`Agregar a ${list.name}`} />
+      {groups.length > 0 && <GroupField groups={groups} value={group} onChange={setGroup} />}
       <div className="chips">
         {([['manual', 'Personalizado'], ['mios', 'De mi app'], ['anime', 'Anime'], ['manga', 'Manga'], ['personaje', 'Personaje']] as [Src, string][]).map(([k, l]) => (
           <button key={k} className={'chip' + (src === k ? ' on' : '')} onClick={() => { setSrc(k); setHits([]); }}>{l}</button>

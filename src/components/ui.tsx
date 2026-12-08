@@ -109,3 +109,14 @@ export function useToast(): [ReactNode, (msg: string) => void] {
   }, [msg]);
   return [msg ? <div className="toast" role="status">{msg}</div> : null, setMsg];
 }
+
+/** Juego / franquicia de un elemento en listas con grupos (p. ej. Gachas). */
+export function GroupField({ groups, value, onChange }: { groups: string[]; value: string; onChange: (g: string) => void }) {
+  return (
+    <div className="lbl">Juego / franquicia
+      <input className="field" aria-label="Juego / franquicia" list="group-options" value={value} placeholder="Ej. Genshin Impact" onChange={(e) => onChange(e.target.value)} />
+      <datalist id="group-options">{groups.map((g) => <option key={g} value={g} />)}</datalist>
+      <div className="chips">{groups.map((g) => <button type="button" key={g} className={'chip' + (value === g ? ' on' : '')} onClick={() => onChange(g)}>{g}</button>)}</div>
+    </div>
+  );
+}

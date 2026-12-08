@@ -99,6 +99,8 @@ export interface ListItem extends Rateable {
   subtitle?: string;
   image?: string;
   customImage?: string;
+  /** Juego o franquicia dentro de la lista (p. ej. en Gachas), para filtrar. */
+  group?: string;
   addedAt: number;
 }
 

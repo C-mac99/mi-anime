@@ -2,7 +2,7 @@ import { useEffect, useMemo, useRef, useState } from 'react';
 import { exportNode } from '../lib/exportImage';
 import { Link } from 'react-router-dom';
 import { TIERS, tierInk, tierOf, type TierStep } from '../lib/defaults';
-import { baselineFor, dayKey, movementOf, type Movement } from '../lib/history';
+import { baselineFor, dayKey, movementOf, onlyIds, type Movement } from '../lib/history';
 import { fmt, type ScoreOptions } from '../lib/scoring';
 import { rankCollection, useStore, type Collection, type CollectionItem } from '../lib/store';
 import { obraItems } from '../lib/franchise';
@@ -18,7 +18,12 @@ interface View {
   under: boolean;
   disabled: string[];
   weights: Record<string, number>;
+  /** Filtro por juego / franquicia dentro de la lista ('' = todos). */
+  group?: string;
 }
+
+/** Nombres cortos para el filtro por juego. */
+const SHORT: Record<string, string> = { 'Genshin Impact': 'Genshin', 'Honkai: Star Rail': 'Star Rail', 'Wuthering Waves': 'WuWa' };
 
 const baseView = (): View => ({ preset: 'general', since: 7, over: true, under: true, disabled: [], weights: {} });
 
@@ -64,15 +69,23 @@ export function RankingView({ col: baseCol, mode, onMode, obra }: { col: Collect
     disabled: new Set(view.disabled.filter((id) => baseCol.criteria.some((c) => c.id === id))),
     weights: view.weights,
   }), [view, state.settings.plusMult, baseCol.criteria]);
-  const col = useMemo<Collection>(() => (obra ? { ...baseCol, key: viewKey, items: obraItems(state, baseCol.key as EntryKind, opts) } : baseCol), [obra, baseCol, viewKey, state, opts]);
+  const groups = useMemo(() => [...new Set(baseCol.items.map((i) => i.group).filter(Boolean) as string[])], [baseCol.items]);
+  const group = view.group && groups.includes(view.group) ? view.group : '';
+  const col = useMemo<Collection>(() => {
+    if (obra) return { ...baseCol, key: viewKey, items: obraItems(state, baseCol.key as EntryKind, opts) };
+    if (group) return { ...baseCol, name: `${baseCol.name} · ${group}`, items: baseCol.items.filter((i) => i.group === group) };
+    return baseCol;
+  }, [obra, baseCol, viewKey, state, opts, group]);
   const { ranked, unrated } = useMemo(() => rankCollection(state, col, opts), [state, col, opts]);
   const moves = useMemo(() => {
     const m = new Map<string, Movement>();
     if (!view.since) return m;
-    const base = baselineFor(state.history?.[col.key] ?? [], dayKey(new Date()), view.since);
+    let base = baselineFor(state.history?.[col.key] ?? [], dayKey(new Date()), view.since);
+    // Con filtro, los puestos se cuentan dentro del grupo: la foto base también.
+    if (group) base = onlyIds(base, new Set(col.items.map((i) => i.id)));
     for (const r of ranked) { const mv = movementOf(base, r.item.id, r.pos); if (mv) m.set(r.item.id, mv); }
     return m;
-  }, [state.history, col.key, view.since, ranked]);
+  }, [state.history, col.key, col.items, view.since, ranked, group]);
 
   const presets: [string, string][] = [['general', 'General'], ...col.criteria.map((c) => [c.id, c.name] as [string, string])];
   const pickPreset = (id: string) => setView({ ...view, preset: id, weights: id === 'general' ? {} : focusWeights(col.criteria, id) });
@@ -88,6 +101,11 @@ export function RankingView({ col: baseCol, mode, onMode, obra }: { col: Collect
         <button className="icon-btn" aria-label="Guardar como imagen" disabled={saving || !ranked.length} onClick={saveImage}>{saving ? <div className="spinner" /> : <Icon name="download" />}</button>
         <button className="icon-btn acc" aria-label="Ajustar ranking" onClick={() => setSheet(true)}><Icon name="sliders" /></button>
       </div>
+      {groups.length > 1 && (
+        <div role="group" aria-label="Filtrar por juego">
+          <Seg compact value={group} onChange={(g) => setView({ ...view, group: g })} options={[['', 'Todos'], ...groups.map((g) => [g, SHORT[g] ?? g] as [string, string])]} />
+        </div>
+      )}
       <div className="chips">
         {presets.map(([id, label]) => <button key={id} className={'chip' + (view.preset === id ? ' on' : '')} onClick={() => pickPreset(id)}>{label}</button>)}
         {view.preset === 'custom' && <button className="chip on" onClick={() => setSheet(true)}>Personalizado</button>}

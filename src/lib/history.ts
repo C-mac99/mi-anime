@@ -61,3 +61,8 @@ export function timelineOf(history: Snapshot[], id: string): { day: string; pos:
   }
   return out;
 }
+
+/** La foto con solo esos elementos (para ver cambios de puesto dentro de un filtro). */
+export function onlyIds(base: Snapshot | undefined, ids: Set<string>): Snapshot | undefined {
+  return base && { day: base.day, order: base.order.filter((id) => ids.has(id)) };
+}
