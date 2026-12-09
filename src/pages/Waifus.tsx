@@ -22,6 +22,10 @@ export default function Waifus() {
         <Link to="/agregar-personaje" className="icon-btn acc" aria-label="Agregar personaje"><Icon name="plus" /></Link>
       </div>
 
+      {state.characters.length > 0 && (
+        <Link to="/calificar?col=waifu" className="btn primary"><Icon name="edit" size={18} />Calificar en serie</Link>
+      )}
+
       {ties.length > 0 && (
         <Link to="/desempate" className="card row" style={{ padding: '12px 14px', gap: 12 }}>
           <span className="tag" style={{ width: 36, height: 36, borderRadius: 11, justifyContent: 'center', padding: 0 }}>VS</span>

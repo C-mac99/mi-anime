@@ -27,6 +27,7 @@ import AddCouple from './pages/AddCouple';
 import CoupleDetail from './pages/CoupleDetail';
 import Stats from './pages/Stats';
 import Wrapped from './pages/Wrapped';
+import RateSeries from './pages/RateSeries';
 
 const TABS: [string, string, string][] = [
   ['/', 'Inicio', 'home'],
@@ -70,6 +71,7 @@ function Shell() {
         <Route path="/pareja/:id" element={<CoupleDetail />} />
         <Route path="/estadisticas" element={<Stats />} />
         <Route path="/wrapped" element={<Wrapped />} />
+        <Route path="/calificar" element={<RateSeries />} />
         <Route path="*" element={<Home />} />
       </Routes>
       {TAB_PATHS.includes(loc.pathname) && (

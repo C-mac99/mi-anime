@@ -130,7 +130,10 @@ export function RankingView({ col: baseCol, mode, onMode, obra }: { col: Collect
 
       {unrated.length > 0 && (
         <div className="col">
-          <h2 style={{ fontSize: 14 }} className="muted">Sin calificar ({unrated.length})</h2>
+          <div className="row between">
+            <h2 style={{ fontSize: 14 }} className="muted">Sin calificar ({unrated.length})</h2>
+            {!obra && <Link to={`/calificar?col=${encodeURIComponent(baseCol.key)}`} className="link" style={{ fontSize: 13 }}>Calificar en serie</Link>}
+          </div>
           <div className="row" style={{ flexWrap: 'wrap', gap: 6 }}>
             {unrated.map((u) => <Link key={u.id} to={u.href} title={u.name}><Cover src={u.image} name={u.name} w={50} h={70} radius={10} fontSize={12} /></Link>)}
           </div>
