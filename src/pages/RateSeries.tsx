@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react';
 import { Link, useNavigate, useSearchParams } from 'react-router-dom';
-import { getCollection, useStore } from '../lib/store';
+import { getCollection, rankCollection, useStore } from '../lib/store';
 import { patchRateable, rateQueue, type QueueFilter } from '../lib/rateQueue';
 import { BackBar, Cover, Empty, Icon, Seg } from '../components/ui';
 import { RatingEditor, ScoreHero } from '../components/RatingEditor';
@@ -27,6 +27,7 @@ export default function RateSeries() {
   const items = new Map(col.items.map((x) => [x.id, x]));
   const live = queue.filter((id) => items.has(id)); // por si borraste alguna mientras tanto
   const cur = i < live.length ? items.get(live[i]) : undefined;
+  const rank = cur ? rankCollection(state, col).ranked.find((r) => r.item.id === cur.id)?.pos : undefined;
   const done = i >= live.length;
 
   return (
@@ -55,13 +56,13 @@ export default function RateSeries() {
               <Link to={cur.href} className="link" style={{ alignSelf: 'flex-start', padding: 0 }}>Abrir ficha</Link>
             </div>
           </div>
-          <ScoreHero criteria={col.criteria} item={cur} plusMult={state.settings.plusMult} special={cur.special && !cur.minor} minor={cur.minor} />
+          <ScoreHero criteria={col.criteria} item={cur} plusMult={state.settings.plusMult} rank={rank} special={cur.special && !cur.minor} minor={cur.minor} />
           {key === 'waifu' && (() => {
             const ch = state.characters.find((c) => c.id === cur.id);
-            return ch ? <AgeTagCard key={ch.id} value={ch.ageTag} onChange={(t) => update((s) => patchCharacter(s, ch.id, { ageTag: t }))} /> : null;
+            return ch ? <AgeTagCard key={'tipo-' + ch.id} value={ch.ageTag} onChange={(t) => update((s) => patchCharacter(s, ch.id, { ageTag: t }))} /> : null;
           })()}
           <RatingEditor
-            key={cur.id}
+            key={'notas-' + cur.id}
             criteria={col.criteria} item={cur}
             overMax={state.settings.overMax} underMin={state.settings.underMin} plusMult={state.settings.plusMult}
             objLabel={key === 'waifu' ? 'Como personaje' : undefined}
