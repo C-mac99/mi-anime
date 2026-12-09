@@ -76,7 +76,7 @@ export function RankingView({ col: baseCol, mode, onMode, obra }: { col: Collect
     if (group) return { ...baseCol, name: `${baseCol.name} · ${group}`, items: baseCol.items.filter((i) => i.group === group) };
     return baseCol;
   }, [obra, baseCol, viewKey, state, opts, group]);
-  const { ranked, unrated } = useMemo(() => rankCollection(state, col, opts), [state, col, opts]);
+  const { ranked, unrated, special } = useMemo(() => rankCollection(state, col, opts), [state, col, opts]);
   const moves = useMemo(() => {
     const m = new Map<string, Movement>();
     if (!view.since) return m;
@@ -112,8 +112,8 @@ export function RankingView({ col: baseCol, mode, onMode, obra }: { col: Collect
       </div>
       {off.length > 0 && <div className="row" style={{ gap: 6, flexWrap: 'wrap' }}>{off.map((o) => <span className="tag" key={o}>{o}</span>)}</div>}
 
-      {ranked.length === 0 && unrated.length === 0 && <Empty title="Todavía no hay nada aquí">Agrega y califica elementos para ver tu ranking.</Empty>}
-      {ranked.length === 0 && unrated.length > 0 && <Empty title="Aún no hay calificaciones">Califica al menos un criterio para que entre al ranking.</Empty>}
+      {ranked.length === 0 && unrated.length === 0 && !special.length && <Empty title="Todavía no hay nada aquí">Agrega y califica elementos para ver tu ranking.</Empty>}
+      {ranked.length === 0 && unrated.length > 0 && !special.length && <Empty title="Aún no hay calificaciones">Califica al menos un criterio para que entre al ranking.</Empty>}
 
       <div className="row" style={{ gap: 6, flexWrap: 'wrap' }}>
         <span className="small muted" style={{ fontWeight: 600 }}>Cambios:</span>
@@ -124,7 +124,7 @@ export function RankingView({ col: baseCol, mode, onMode, obra }: { col: Collect
 
       <div ref={boardRef} className="col" style={{ gap: 10, background: 'var(--bg)', borderRadius: 16 }}>
         {saving && <div className="row between" style={{ padding: '8px 4px 0' }}><b style={{ fontSize: 18 }}>{col.name}{view.preset !== 'general' ? ` · ${presets.find(([id]) => id === view.preset)?.[1] ?? 'Personalizado'}` : ''}</b><span className="small muted">Mi Anime</span></div>}
-        {mode === 'lista' ? <RankList ranked={ranked} moves={moves} /> : <TierBoard ranked={ranked} moves={moves} />}
+        {mode === 'lista' ? <RankList ranked={ranked} moves={moves} special={special} /> : <TierBoard ranked={ranked} moves={moves} special={special} />}
       </div>
       {toast}
 
@@ -142,10 +142,26 @@ export function RankingView({ col: baseCol, mode, onMode, obra }: { col: Collect
   );
 }
 
-function RankList({ ranked, moves }: { ranked: { item: CollectionItem; score: number; pos: number; tied: boolean; quick: boolean }[]; moves?: Map<string, Movement> }) {
-  if (!ranked.length) return null;
+type Special = { item: CollectionItem; score: number | null }[];
+
+/** Color de la tier especial ♥. */
+const HEART = '#F9A8D4';
+
+function RankList({ ranked, moves, special = [] }: { ranked: { item: CollectionItem; score: number; pos: number; tied: boolean; quick: boolean }[]; moves?: Map<string, Movement>; special?: Special }) {
+  if (!ranked.length && !special.length) return null;
   return (
     <div className="card list" style={{ padding: '2px 14px' }}>
+      {special.map(({ item, score }) => (
+        <Link key={item.id} to={item.href} className="row" style={{ padding: '10px 0' }}>
+          <span style={{ width: 30, fontSize: 16, fontWeight: 800, color: HEART }}>♥</span>
+          <Cover src={item.image} name={item.name} w={40} h={56} radius={10} fontSize={11} />
+          <div className="grow col" style={{ gap: 3 }}>
+            <span className="ellipsis" style={{ fontSize: 14, fontWeight: 700 }}>{item.name}</span>
+            <span className="small muted ellipsis">{[item.sub, 'tier especial'].filter(Boolean).join(' · ')}</span>
+          </div>
+          <span style={{ width: 44, textAlign: 'right', fontSize: 15, fontWeight: 800 }}>{score === null ? '' : fmt(score)}</span>
+        </Link>
+      ))}
       {ranked.map(({ item, score, pos, tied, quick }) => (
         <Link key={item.id} to={item.href} className="row" style={{ padding: '10px 0' }}>
           <span className="col" style={{ width: 30, gap: 0, alignItems: 'flex-start' }}>
@@ -165,7 +181,7 @@ function RankList({ ranked, moves }: { ranked: { item: CollectionItem; score: nu
   );
 }
 
-export function TierBoard({ ranked, moves }: { ranked: { item: CollectionItem; score: number; pos: number; tied: boolean; quick: boolean }[]; moves?: Map<string, Movement> }) {
+export function TierBoard({ ranked, moves, special = [] }: { ranked: { item: CollectionItem; score: number; pos: number; tied: boolean; quick: boolean }[]; moves?: Map<string, Movement>; special?: Special }) {
   const groups = new Map<TierStep, typeof ranked>();
   for (const r of ranked) {
     const t = tierOf(r.score, r.pos);
@@ -179,6 +195,19 @@ export function TierBoard({ ranked, moves }: { ranked: { item: CollectionItem; s
 
   return (
     <div className="col" style={{ gap: 10 }}>
+      {special.length > 0 && (
+        <div className="tier" aria-label="Tier especial">
+          <div className="letter premium" style={{ background: HEART, color: '#18181B', fontSize: 28 }}>♥</div>
+          <div className="items" style={{ padding: 2 }}>
+            {special.map(({ item, score }) => (
+              <Link to={item.href} key={item.id} className="tile big" title={`${item.name}${score === null ? '' : ' · ' + fmt(score)}`} style={{ background: 'var(--soft)' }}>
+                <Cover src={item.image} name={item.name} w={76} h={106} radius={12} fontSize={15} />
+                {score !== null && <span className={'s' + (score >= 100 ? ' ex' : '')} style={{ position: 'absolute' }}>{fmt(score)}</span>}
+              </Link>
+            ))}
+          </div>
+        </div>
+      )}
       {rows.map((r) => (
         <div className="tier" key={r.letter}>
           <div className={'letter' + (r.letter === 'EX+' ? ' premium' : '')} style={{ background: r.color, color: tierInk(r.subs[0].t), fontSize: r.letter.length > 1 ? 16 : 26 }}>{r.letter}</div>

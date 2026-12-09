@@ -89,6 +89,8 @@ export interface Character extends Rateable {
   /** Etiquetas libres, p. ej. el tier de una lista anterior. */
   tags?: string[];
   partner?: string;
+  /** Tier especial ♥: arriba de todo y fuera del conteo (no mueve los puestos de las demás). */
+  special?: boolean;
   addedAt: number;
 }
 

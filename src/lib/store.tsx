@@ -3,7 +3,7 @@ import { get, set } from 'idb-keyval';
 import type { AppState, Character, Criterion, CustomList, Entry, ListItem, Rateable } from './types';
 import { initialState, plusLabels } from './defaults';
 import { coupleName, memberImage } from './couples';
-import { rankItems, type ScoreOptions } from './scoring';
+import { computeScore, rankItems, type ScoreOptions } from './scoring';
 
 export const STATE_KEY = 'mi-anime-state';
 const KEY = STATE_KEY;
@@ -83,6 +83,8 @@ export interface CollectionItem extends Rateable {
   /** Segunda foto y marca de pareja. */
   image2?: string;
   pair?: boolean;
+  /** Va en la tier especial ♥, fuera del ranking. */
+  special?: boolean;
   /** Grupo dentro de una lista (juego / franquicia). */
   group?: string;
 }
@@ -104,6 +106,7 @@ const entryItem = (e: Entry): CollectionItem => ({
 const charItem = (c: Character): CollectionItem => ({
   id: c.id, scores: c.scores, plus: c.plus, quickScore: c.quickScore, quickRank: c.quickRank, name: c.name, sub: c.origin,
   image: c.customImage || c.image, href: `/personaje/${c.id}`,
+  ...(c.special ? { special: true } : {}),
 });
 const listItem = (l: CustomList, i: ListItem, ch?: Character): CollectionItem => ({
   id: i.id, scores: i.scores, plus: i.plus, name: i.name, sub: i.subtitle ?? '',
@@ -151,8 +154,12 @@ export const allCollectionKeys = (s: AppState) => ['anime', 'manga', 'waifu', 'p
 
 export const defaultOpts = (s: AppState, over = true): ScoreOptions => ({ over, under: over, plusMult: s.settings.plusMult });
 
+/** Ranking de una colección; lo marcado como tier especial va aparte (`special`) y no cuenta puestos. */
 export function rankCollection(state: AppState, col: Collection, opts?: ScoreOptions) {
-  return rankItems(col.items, col.criteria, opts ?? defaultOpts(state), col.key, state.prefs);
+  const o = opts ?? defaultOpts(state);
+  const special = col.items.filter((i) => i.special).map((item) => ({ item, score: computeScore(item, col.criteria, o).score }));
+  const items = special.length ? col.items.filter((i) => !i.special) : col.items;
+  return { ...rankItems(items, col.criteria, o, col.key, state.prefs), special };
 }
 
 /** Empates exactos sin resolver (en el ranking libre y en el normal). */

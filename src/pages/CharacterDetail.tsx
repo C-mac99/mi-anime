@@ -4,7 +4,7 @@ import { dropPrefs, getCollection, patchCharacter, rankCollection, useStore } fr
 import { ORIGIN_LABEL, plusLabels } from '../lib/defaults';
 import { isUrl, pickImage } from '../lib/image';
 import type { Character, OriginType } from '../lib/types';
-import { BackBar, Cover, Empty, Icon, Sheet } from '../components/ui';
+import { BackBar, Cover, Empty, Icon, Sheet, Switch } from '../components/ui';
 import { searchCharacters, type CharacterResult } from '../lib/anilist';
 import { withAniListPhoto } from '../lib/characterPhoto';
 import { RatingEditor, ScoreHero } from '../components/RatingEditor';
@@ -46,7 +46,14 @@ export default function CharacterDetail() {
         </div>
       </div>
 
-      <ScoreHero criteria={crit} item={ch} plusMult={state.settings.plusMult} rank={rank} />
+      <ScoreHero criteria={crit} item={ch} plusMult={state.settings.plusMult} rank={ch.special ? undefined : rank} special={ch.special} />
+      <div className="card row" style={{ padding: '12px 14px', gap: 12 }}>
+        <div className="grow col" style={{ gap: 2 }}>
+          <span style={{ fontSize: 14, fontWeight: 700 }}>Tier especial ♥</span>
+          <span className="small muted">Va arriba de todo, fuera del conteo: no le quita el puesto a nadie ni entra en empates.</span>
+        </div>
+        <Switch on={!!ch.special} label="Tier especial" onChange={(on) => set({ special: on || undefined })} />
+      </div>
       <CouplesCard ch={ch} />
       <Link to={`/comparar?col=${encodeURIComponent('waifu')}&ids=${ch.id}&pick=1`} className="btn small"><Icon name="rank" size={16} />Comparar con…</Link>
       <RankHistory colKey="waifu" id={ch.id} />

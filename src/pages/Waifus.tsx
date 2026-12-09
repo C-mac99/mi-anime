@@ -7,7 +7,7 @@ import { Cover, Empty, Icon, TierPill } from '../components/ui';
 export default function Waifus() {
   const { state } = useStore();
   const col = getCollection(state, 'waifu')!;
-  const { ranked, unrated } = rankCollection(state, col);
+  const { ranked, unrated, special } = rankCollection(state, col);
   const ties = pendingTies(state).filter((t) => t.col.key === 'waifu');
   const first = ranked[0];
   const crit = state.criteria.waifu;
@@ -17,7 +17,7 @@ export default function Waifus() {
       <div className="head">
         <div>
           <h1>Waifus</h1>
-          <p>{state.characters.length} personajes · {ranked.length} calificados</p>
+          <p>{state.characters.length} personajes · {ranked.length + special.length} calificados</p>
         </div>
         <Link to="/agregar-personaje" className="icon-btn acc" aria-label="Agregar personaje"><Icon name="plus" /></Link>
       </div>
@@ -66,6 +66,21 @@ export default function Waifus() {
           <Link className="btn primary" to="/agregar-personaje"><Icon name="plus" />Agregar personaje</Link>
         </Empty>
       )}
+
+      {special.map(({ item, score }) => (
+        <Link key={item.id} to={item.href} className="card row" style={{ padding: 14, gap: 14, alignItems: 'center', boxShadow: '0 0 0 2px #F9A8D4, var(--sh)' }}>
+          <div style={{ position: 'relative' }}>
+            <Cover src={item.image} name={item.name} w={84} h={116} radius={16} fontSize={22} />
+            <span style={{ position: 'absolute', top: 6, left: 6, height: 24, padding: '0 9px', borderRadius: 99, background: '#F9A8D4', color: '#18181B', fontSize: 13, fontWeight: 800, display: 'flex', alignItems: 'center' }}>♥</span>
+          </div>
+          <div className="grow col" style={{ gap: 4 }}>
+            <span className="small muted" style={{ fontWeight: 600 }}>Tier especial</span>
+            <span style={{ fontSize: 17, fontWeight: 800 }}>{item.name}</span>
+            <span className="small muted">{item.sub}</span>
+          </div>
+          {score !== null && <span style={{ fontSize: 26, fontWeight: 800, color: '#F9A8D4' }}>{fmt(score)}</span>}
+        </Link>
+      ))}
 
       {first && (() => {
         const ch = state.characters.find((c) => c.id === first.item.id)!;
