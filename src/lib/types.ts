@@ -91,6 +91,8 @@ export interface Character extends Rateable {
   partner?: string;
   /** Tier especial ♥: arriba de todo y fuera del conteo (no mueve los puestos de las demás). */
   special?: boolean;
+  /** Tipo por edad: Waifu, Milf, Loli… Solo "Loli" cambia algo: va en su propia fila, fuera del ranking. */
+  ageTag?: string;
   addedAt: number;
 }
 

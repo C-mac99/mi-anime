@@ -11,8 +11,8 @@ export type QueueFilter = 'sin-notas' | 'incompletas' | 'todas';
 export function rateQueue(s: AppState, key: string, filter: QueueFilter): string[] {
   const col = getCollection(s, key);
   if (!col) return [];
-  const { ranked, unrated, special } = rankCollection(s, col);
-  const items = [...special.map((r) => r.item), ...ranked.map((r) => r.item), ...unrated];
+  const { ranked, unrated, special, minors } = rankCollection(s, col);
+  const items = [...special.map((r) => r.item), ...ranked.map((r) => r.item), ...minors.map((r) => r.item), ...unrated];
   const required = col.criteria.filter((c) => !c.optional);
   const keep = (i: Rateable) => {
     if (filter === 'todas') return true;

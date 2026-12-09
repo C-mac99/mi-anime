@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useRef, useState } from 'react';
+import { Fragment, useEffect, useMemo, useRef, useState } from 'react';
 import { exportNode } from '../lib/exportImage';
 import { Link } from 'react-router-dom';
 import { TIERS, tierInk, tierOf, type TierStep } from '../lib/defaults';
@@ -76,7 +76,7 @@ export function RankingView({ col: baseCol, mode, onMode, obra }: { col: Collect
     if (group) return { ...baseCol, name: `${baseCol.name} · ${group}`, items: baseCol.items.filter((i) => i.group === group) };
     return baseCol;
   }, [obra, baseCol, viewKey, state, opts, group]);
-  const { ranked, unrated, special } = useMemo(() => rankCollection(state, col, opts), [state, col, opts]);
+  const { ranked, unrated, special, minors } = useMemo(() => rankCollection(state, col, opts), [state, col, opts]);
   const moves = useMemo(() => {
     const m = new Map<string, Movement>();
     if (!view.since) return m;
@@ -112,8 +112,8 @@ export function RankingView({ col: baseCol, mode, onMode, obra }: { col: Collect
       </div>
       {off.length > 0 && <div className="row" style={{ gap: 6, flexWrap: 'wrap' }}>{off.map((o) => <span className="tag" key={o}>{o}</span>)}</div>}
 
-      {ranked.length === 0 && unrated.length === 0 && !special.length && <Empty title="Todavía no hay nada aquí">Agrega y califica elementos para ver tu ranking.</Empty>}
-      {ranked.length === 0 && unrated.length > 0 && !special.length && <Empty title="Aún no hay calificaciones">Califica al menos un criterio para que entre al ranking.</Empty>}
+      {ranked.length === 0 && unrated.length === 0 && !special.length && !minors.length && <Empty title="Todavía no hay nada aquí">Agrega y califica elementos para ver tu ranking.</Empty>}
+      {ranked.length === 0 && unrated.length > 0 && !special.length && !minors.length && <Empty title="Aún no hay calificaciones">Califica al menos un criterio para que entre al ranking.</Empty>}
 
       <div className="row" style={{ gap: 6, flexWrap: 'wrap' }}>
         <span className="small muted" style={{ fontWeight: 600 }}>Cambios:</span>
@@ -124,7 +124,7 @@ export function RankingView({ col: baseCol, mode, onMode, obra }: { col: Collect
 
       <div ref={boardRef} className="col" style={{ gap: 10, background: 'var(--bg)', borderRadius: 16 }}>
         {saving && <div className="row between" style={{ padding: '8px 4px 0' }}><b style={{ fontSize: 18 }}>{col.name}{view.preset !== 'general' ? ` · ${presets.find(([id]) => id === view.preset)?.[1] ?? 'Personalizado'}` : ''}</b><span className="small muted">Mi Anime</span></div>}
-        {mode === 'lista' ? <RankList ranked={ranked} moves={moves} special={special} /> : <TierBoard ranked={ranked} moves={moves} special={special} />}
+        {mode === 'lista' ? <RankList ranked={ranked} moves={moves} special={special} minors={minors} /> : <TierBoard ranked={ranked} moves={moves} special={special} minors={minors} />}
       </div>
       {toast}
 
@@ -150,22 +150,29 @@ type Special = { item: CollectionItem; score: number | null }[];
 /** Color de la tier especial ♥. */
 const HEART = '#F9A8D4';
 
-function RankList({ ranked, moves, special = [] }: { ranked: { item: CollectionItem; score: number; pos: number; tied: boolean; quick: boolean }[]; moves?: Map<string, Movement>; special?: Special }) {
-  if (!ranked.length && !special.length) return null;
+/** Fila aparte para las menores (etiqueta Loli): fuera del conteo, encima de NEG. */
+const MINOR = '#7DD3FC';
+
+function MinorRow({ minors }: { minors: Special }) {
   return (
-    <div className="card list" style={{ padding: '2px 14px' }}>
-      {special.map(({ item, score }) => (
-        <Link key={item.id} to={item.href} className="row" style={{ padding: '10px 0' }}>
-          <span style={{ width: 30, fontSize: 16, fontWeight: 800, color: HEART }}>♥</span>
-          <Cover src={item.image} name={item.name} w={40} h={56} radius={10} fontSize={11} />
-          <div className="grow col" style={{ gap: 3 }}>
-            <span className="ellipsis" style={{ fontSize: 14, fontWeight: 700 }}>{item.name}</span>
-            <span className="small muted ellipsis">{[item.sub, 'tier especial'].filter(Boolean).join(' · ')}</span>
-          </div>
-          <span style={{ width: 44, textAlign: 'right', fontSize: 15, fontWeight: 800 }}>{score === null ? '' : fmt(score)}</span>
-        </Link>
-      ))}
-      {ranked.map(({ item, score, pos, tied, quick }) => (
+    <div className="tier" aria-label="Menores">
+      <div className="letter" style={{ background: MINOR, color: '#18181B', fontSize: 13, textAlign: 'center', lineHeight: 1.1 }}>Me&shy;nores</div>
+      <div className="items" style={{ padding: 2 }}>
+        {minors.map(({ item, score }) => (
+          <Link to={item.href} key={item.id} className="tile" title={`${item.name}${score === null ? '' : ' · ' + fmt(score)} · fuera del ranking`} style={{ background: 'var(--soft)' }}>
+            <Cover src={item.image} name={item.name} w={50} h={70} radius={10} fontSize={12} />
+            {score !== null && <span className="s" style={{ position: 'absolute' }}>{fmt(score)}</span>}
+          </Link>
+        ))}
+      </div>
+    </div>
+  );
+}
+
+function RankList({ ranked, moves, special = [], minors = [] }: { ranked: { item: CollectionItem; score: number; pos: number; tied: boolean; quick: boolean }[]; moves?: Map<string, Movement>; special?: Special; minors?: Special }) {
+  if (!ranked.length && !special.length && !minors.length) return null;
+  // Las menores van justo encima de las notas negativas, igual que en la vista de tiers.
+  const renderRow = ({ item, score, pos, tied, quick }: (typeof ranked)[number]) => (
         <Link key={item.id} to={item.href} className="row" style={{ padding: '10px 0' }}>
           <span className="col" style={{ width: 30, gap: 0, alignItems: 'flex-start' }}>
             <span style={{ fontSize: 14, fontWeight: 800, color: pos <= 3 ? 'var(--acc)' : 'var(--mute)' }}>{pos}</span>
@@ -179,12 +186,38 @@ function RankList({ ranked, moves, special = [] }: { ranked: { item: CollectionI
           <TierPill score={score} pos={pos} />
           <span style={{ width: 44, textAlign: 'right', fontSize: 15, fontWeight: 800 }}>{fmt(score)}</span>
         </Link>
+      );
+  return (
+    <div className="card list" style={{ padding: '2px 14px' }}>
+      {special.map(({ item, score }) => (
+        <Link key={item.id} to={item.href} className="row" style={{ padding: '10px 0' }}>
+          <span style={{ width: 30, fontSize: 16, fontWeight: 800, color: HEART }}>♥</span>
+          <Cover src={item.image} name={item.name} w={40} h={56} radius={10} fontSize={11} />
+          <div className="grow col" style={{ gap: 3 }}>
+            <span className="ellipsis" style={{ fontSize: 14, fontWeight: 700 }}>{item.name}</span>
+            <span className="small muted ellipsis">{[item.sub, 'tier especial'].filter(Boolean).join(' · ')}</span>
+          </div>
+          <span style={{ width: 44, textAlign: 'right', fontSize: 15, fontWeight: 800 }}>{score === null ? '' : fmt(score)}</span>
+        </Link>
       ))}
+      {ranked.filter((r) => r.score >= 0).map(renderRow)}
+      {minors.map(({ item, score }) => (
+        <Link key={item.id} to={item.href} className="row" style={{ padding: '10px 0' }}>
+          <span style={{ width: 30, fontSize: 11, fontWeight: 800, color: MINOR }}>Menor</span>
+          <Cover src={item.image} name={item.name} w={40} h={56} radius={10} fontSize={11} />
+          <div className="grow col" style={{ gap: 3 }}>
+            <span className="ellipsis" style={{ fontSize: 14, fontWeight: 700 }}>{item.name}</span>
+            <span className="small muted ellipsis">{[item.sub, 'fuera del ranking'].filter(Boolean).join(' · ')}</span>
+          </div>
+          <span style={{ width: 44, textAlign: 'right', fontSize: 15, fontWeight: 800 }}>{score === null ? '' : fmt(score)}</span>
+        </Link>
+      ))}
+      {ranked.filter((r) => r.score < 0).map(renderRow)}
     </div>
   );
 }
 
-export function TierBoard({ ranked, moves, special = [] }: { ranked: { item: CollectionItem; score: number; pos: number; tied: boolean; quick: boolean }[]; moves?: Map<string, Movement>; special?: Special }) {
+export function TierBoard({ ranked, moves, special = [], minors = [] }: { ranked: { item: CollectionItem; score: number; pos: number; tied: boolean; quick: boolean }[]; moves?: Map<string, Movement>; special?: Special; minors?: Special }) {
   const groups = new Map<TierStep, typeof ranked>();
   for (const r of ranked) {
     const t = tierOf(r.score, r.pos);
@@ -212,7 +245,9 @@ export function TierBoard({ ranked, moves, special = [] }: { ranked: { item: Col
         </div>
       )}
       {rows.map((r) => (
-        <div className="tier" key={r.letter}>
+        <Fragment key={r.letter}>
+        {r.letter === 'NEG' && minors.length > 0 && <MinorRow minors={minors} />}
+        <div className="tier">
           <div className={'letter' + (r.letter === 'EX+' ? ' premium' : '')} style={{ background: r.color, color: tierInk(r.subs[0].t), fontSize: r.letter.length > 1 ? 16 : 26 }}>{r.letter}</div>
           <div className="grow col" style={{ gap: 6 }}>
             {r.subs.map(({ t, items }) => {
@@ -237,7 +272,9 @@ export function TierBoard({ ranked, moves, special = [] }: { ranked: { item: Col
             })}
           </div>
         </div>
+        </Fragment>
       ))}
+      {minors.length > 0 && !rows.some((r) => r.letter === 'NEG') && <MinorRow minors={minors} />}
     </div>
   );
 }

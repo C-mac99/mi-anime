@@ -7,7 +7,7 @@ import { Cover, Empty, Icon, TierPill } from '../components/ui';
 export default function Waifus() {
   const { state } = useStore();
   const col = getCollection(state, 'waifu')!;
-  const { ranked, unrated, special } = rankCollection(state, col);
+  const { ranked, unrated, special, minors } = rankCollection(state, col);
   const ties = pendingTies(state).filter((t) => t.col.key === 'waifu');
   const first = ranked[0];
   const crit = state.criteria.waifu;
@@ -17,7 +17,7 @@ export default function Waifus() {
       <div className="head">
         <div>
           <h1>Waifus</h1>
-          <p>{state.characters.length} personajes · {ranked.length + special.length} calificados</p>
+          <p>{state.characters.length} personajes · {ranked.length + special.length + minors.length} calificados</p>
         </div>
         <Link to="/agregar-personaje" className="icon-btn acc" aria-label="Agregar personaje"><Icon name="plus" /></Link>
       </div>
@@ -135,6 +135,19 @@ export default function Waifus() {
               <span style={{ fontSize: 14, fontWeight: 800, color: 'var(--pink)' }}>{fmt(r.score)}</span>
             </div>
             {!!r.item.badges?.length && <div className="row" style={{ gap: 4, flexWrap: 'wrap', padding: '0 2px' }}>{r.item.badges.map((b) => <span key={b} className="tag beauty">{b}</span>)}</div>}
+          </Link>
+        ))}
+        {minors.length > 0 && <h2 style={{ fontSize: 14, gridColumn: '1 / -1', margin: '8px 2px 0' }} className="muted">Menores · aparte, fuera del ranking ({minors.length})</h2>}
+        {minors.map(({ item, score }) => (
+          <Link key={item.id} to={item.href} className="card col" style={{ padding: 10, gap: 8 }}>
+            <Cover src={item.image} name={item.name} w="100%" h={170} radius={14} fontSize={20} />
+            <div className="row between" style={{ gap: 6, padding: '0 2px' }}>
+              <div className="grow col" style={{ gap: 1 }}>
+                <span className="ellipsis" style={{ fontSize: 13, fontWeight: 700 }}>{item.name}</span>
+                <span className="ellipsis small muted">{item.sub}</span>
+              </div>
+              {score !== null && <span style={{ fontSize: 14, fontWeight: 800, color: '#7DD3FC' }}>{fmt(score)}</span>}
+            </div>
           </Link>
         ))}
         {unrated.map((u) => (

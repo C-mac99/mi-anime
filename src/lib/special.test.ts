@@ -29,3 +29,17 @@ describe('tier especial', () => {
     expect(pendingTies(s).filter((t) => t.a.id === 'novia' || t.b.id === 'novia')).toEqual([]);
   });
 });
+
+describe('etiqueta de tipo', () => {
+  it('las Loli van aparte (fuera del conteo) aunque pasen de 100; las demás etiquetas no cambian nada', async () => {
+    const s = state();
+    s.characters[0].special = undefined;
+    s.characters[0].ageTag = 'Loli';
+    s.characters[1].ageTag = 'Milf';
+    const r = rankCollection(s, getCollection(s, 'waifu')!);
+    expect(r.ranked.map((x) => [x.item.id, x.pos])).toEqual([['a', 1], ['b', 2]]);
+    expect(r.minors.map((x) => x.item.id)).toEqual(['novia']);
+    expect(r.minors[0].score).toBeGreaterThan(100);
+    expect(pendingTies(s).some((t) => t.a.id === 'novia' || t.b.id === 'novia')).toBe(false);
+  });
+});

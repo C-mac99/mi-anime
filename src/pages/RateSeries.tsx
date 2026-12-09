@@ -4,6 +4,8 @@ import { getCollection, useStore } from '../lib/store';
 import { patchRateable, rateQueue, type QueueFilter } from '../lib/rateQueue';
 import { BackBar, Cover, Empty, Icon, Seg } from '../components/ui';
 import { RatingEditor, ScoreHero } from '../components/RatingEditor';
+import { AgeTagCard } from '../components/AgeTagCard';
+import { patchCharacter } from '../lib/store';
 
 const FILTERS: [QueueFilter, string][] = [['sin-notas', 'Sin notas'], ['incompletas', 'Incompletas'], ['todas', 'Todas']];
 
@@ -53,7 +55,11 @@ export default function RateSeries() {
               <Link to={cur.href} className="link" style={{ alignSelf: 'flex-start', padding: 0 }}>Abrir ficha</Link>
             </div>
           </div>
-          <ScoreHero criteria={col.criteria} item={cur} plusMult={state.settings.plusMult} special={cur.special} />
+          <ScoreHero criteria={col.criteria} item={cur} plusMult={state.settings.plusMult} special={cur.special && !cur.minor} minor={cur.minor} />
+          {key === 'waifu' && (() => {
+            const ch = state.characters.find((c) => c.id === cur.id);
+            return ch ? <AgeTagCard key={ch.id} value={ch.ageTag} onChange={(t) => update((s) => patchCharacter(s, ch.id, { ageTag: t }))} /> : null;
+          })()}
           <RatingEditor
             key={cur.id}
             criteria={col.criteria} item={cur}

@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react';
 import { Link, useNavigate, useParams } from 'react-router-dom';
-import { dropPrefs, getCollection, patchCharacter, rankCollection, useStore } from '../lib/store';
+import { dropPrefs, getCollection, isMinorTag, patchCharacter, rankCollection, useStore } from '../lib/store';
+import { AgeTagCard } from '../components/AgeTagCard';
 import { ORIGIN_LABEL, plusLabels } from '../lib/defaults';
 import { isUrl, pickImage } from '../lib/image';
 import type { Character, OriginType } from '../lib/types';
@@ -46,7 +47,8 @@ export default function CharacterDetail() {
         </div>
       </div>
 
-      <ScoreHero criteria={crit} item={ch} plusMult={state.settings.plusMult} rank={ch.special ? undefined : rank} special={ch.special} />
+      <ScoreHero criteria={crit} item={ch} plusMult={state.settings.plusMult} rank={ch.special || isMinorTag(ch.ageTag) ? undefined : rank} special={ch.special && !isMinorTag(ch.ageTag)} minor={isMinorTag(ch.ageTag)} />
+      <AgeTagCard value={ch.ageTag} onChange={(t) => set({ ageTag: t })} />
       <div className="card row" style={{ padding: '12px 14px', gap: 12 }}>
         <div className="grow col" style={{ gap: 2 }}>
           <span style={{ fontSize: 14, fontWeight: 700 }}>Tier especial ♥</span>
@@ -128,3 +130,4 @@ function FindPhoto({ initial, onPick, onClose }: { initial: string; onPick: (r: 
     </Sheet>
   );
 }
+

@@ -15,7 +15,7 @@ interface Props {
   hints?: Record<string, string>;
 }
 
-export function ScoreHero({ criteria, item, plusMult, rank, extra, special }: { criteria: Criterion[]; item: Rateable; plusMult: number; rank?: number; extra?: string; special?: boolean }) {
+export function ScoreHero({ criteria, item, plusMult, rank, extra, special, minor }: { criteria: Criterion[]; item: Rateable; plusMult: number; rank?: number; extra?: string; special?: boolean; minor?: boolean }) {
   const free = computeScore(item, criteria, { over: true, plusMult });
   const normal = computeScore(item, criteria, { over: false, under: false, plusMult });
   const part = (g: 'obj' | 'pers') => computeScore({ ...item, quickScore: undefined }, criteria.filter((c) => c.group === g), { over: true, plusMult }).score;
@@ -25,7 +25,7 @@ export function ScoreHero({ criteria, item, plusMult, rank, extra, special }: { 
         <div className="col" style={{ gap: 6 }}>
           <span className="small muted" style={{ fontWeight: 600 }}>Puntaje ponderado</span>
           <div className="row" style={{ gap: 6 }}>
-            {special ? <span className="tag" style={{ background: '#F9A8D4', color: '#18181B', fontWeight: 800 }}>♥ Tier especial</span> : free.score !== null && <TierPill score={free.score} pos={rank} />}
+            {minor ? <span className="tag" style={{ background: '#7DD3FC', color: '#18181B', fontWeight: 800 }}>Menores · fuera del ranking</span> : special ? <span className="tag" style={{ background: '#F9A8D4', color: '#18181B', fontWeight: 800 }}>♥ Tier especial</span> : free.score !== null && <TierPill score={free.score} pos={rank} />}
             {rank !== undefined && <span className="muted" style={{ fontSize: 13 }}>Puesto <b style={{ color: 'var(--heroInk)' }}>#{rank}</b></span>}
           </div>
           {free.score !== null && normal.score !== null && Math.abs(free.score - normal.score) > 1e-9 && (

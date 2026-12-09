@@ -85,6 +85,8 @@ export interface CollectionItem extends Rateable {
   pair?: boolean;
   /** Va en la tier especial ♥, fuera del ranking. */
   special?: boolean;
+  /** Menor de edad (etiqueta Loli): va en su propia fila, fuera del ranking. */
+  minor?: boolean;
   /** Grupo dentro de una lista (juego / franquicia). */
   group?: string;
 }
@@ -104,10 +106,15 @@ const entryItem = (e: Entry): CollectionItem => ({
   provisional: e.status !== 'completado',
 });
 const charItem = (c: Character): CollectionItem => ({
-  id: c.id, scores: c.scores, plus: c.plus, quickScore: c.quickScore, quickRank: c.quickRank, name: c.name, sub: c.origin,
+  id: c.id, scores: c.scores, plus: c.plus, quickScore: c.quickScore, quickRank: c.quickRank, name: c.name, sub: [c.origin, c.ageTag?.trim()].filter(Boolean).join(' · '),
   image: c.customImage || c.image, href: `/personaje/${c.id}`,
   ...(c.special ? { special: true } : {}),
+  ...(isMinorTag(c.ageTag) ? { minor: true } : {}),
 });
+
+/** Etiquetas de tipo que se ofrecen (también se puede escribir otra). */
+export const AGE_TAGS = ['Waifu', 'Milf', 'Loli'];
+export const isMinorTag = (t?: string) => !!t && t.trim().toLowerCase() === 'loli';
 const listItem = (l: CustomList, i: ListItem, ch?: Character): CollectionItem => ({
   id: i.id, scores: i.scores, plus: i.plus, name: i.name, sub: i.subtitle ?? '',
   image: i.customImage || (ch ? ch.customImage || ch.image : undefined) || i.image, href: `/tiers/${l.id}/item/${i.id}`,
@@ -157,9 +164,12 @@ export const defaultOpts = (s: AppState, over = true): ScoreOptions => ({ over, 
 /** Ranking de una colección; lo marcado como tier especial va aparte (`special`) y no cuenta puestos. */
 export function rankCollection(state: AppState, col: Collection, opts?: ScoreOptions) {
   const o = opts ?? defaultOpts(state);
-  const special = col.items.filter((i) => i.special).map((item) => ({ item, score: computeScore(item, col.criteria, o).score }));
-  const items = special.length ? col.items.filter((i) => !i.special) : col.items;
-  return { ...rankItems(items, col.criteria, o, col.key, state.prefs), special };
+  const scored = (pick: (i: CollectionItem) => boolean | undefined) => col.items.filter(pick).map((item) => ({ item, score: computeScore(item, col.criteria, o).score }));
+  const special = scored((i) => i.special && !i.minor);
+  // Las menores no se califican como waifus: van en su propia fila, sin puesto, pase lo que pase con su nota.
+  const minors = scored((i) => i.minor);
+  const items = special.length || minors.length ? col.items.filter((i) => !i.special && !i.minor) : col.items;
+  return { ...rankItems(items, col.criteria, o, col.key, state.prefs), special, minors };
 }
 
 /** Empates exactos sin resolver (en el ranking libre y en el normal). */
