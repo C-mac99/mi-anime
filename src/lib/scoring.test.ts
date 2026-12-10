@@ -99,3 +99,21 @@ describe('etiquetas Plus', () => {
     expect(plusLabels(crit, ['borrado'])).toEqual([]);
   });
 });
+
+describe('ranking por un solo criterio', () => {
+  const crit = [
+    { id: 'diseno', name: 'Diseño', group: 'obj' as const, weight: 20, optional: false },
+    { id: 'carino', name: 'Cariño', group: 'pers' as const, weight: 20, optional: false },
+  ];
+  it('usa solo la nota de ese criterio (×10), con sobrepuntuación', () => {
+    const r = computeScore({ id: 'a', scores: { diseno: 15, carino: 3 }, plus: ['carino'] }, crit, { over: true, plusMult: 2, only: 'diseno' });
+    expect(r.score).toBe(150);
+    expect(computeScore({ id: 'a', scores: { diseno: 15 }, plus: [] }, crit, { over: false, plusMult: 2, only: 'diseno' }).score).toBe(100);
+  });
+  it('sin nota en ese criterio (o nota rápida / fija) queda sin calificar', () => {
+    expect(computeScore({ id: 'a', scores: { carino: 9 }, plus: [] }, crit, { over: true, plusMult: 2, only: 'diseno' }).score).toBeNull();
+    expect(computeScore({ id: 'a', scores: {}, plus: [], quickScore: 9 }, crit, { over: true, plusMult: 2, only: 'diseno' }).score).toBeNull();
+    expect(computeScore({ id: 'a', scores: { diseno: 'na' }, plus: [] }, crit, { over: true, plusMult: 2, only: 'diseno' }).score).toBeNull();
+    expect(computeScore({ id: 'a', scores: {}, plus: [], fixedScore: 120 }, crit, { over: true, plusMult: 2, only: 'diseno' }).score).toBeNull();
+  });
+});

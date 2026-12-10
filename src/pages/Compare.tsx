@@ -43,7 +43,7 @@ export default function Compare() {
                 {r && <span className="small muted" style={{ fontWeight: 700 }}>#{r.pos}</span>}
                 {r && <MoveBadge m={movementOf(base, it.id, r.pos) ?? undefined} />}
               </div>
-              {!!it.badges?.length && <span className="tag beauty">{it.badges.join(' · ')}</span>}
+              {!!it.badges?.length && <div className="tags" style={{ justifyContent: 'center' }}>{it.badges.map((b) => <span key={b} className="tag beauty">{b}</span>)}</div>}
               <span className="small muted">Gana en <b style={{ color: 'var(--ink)' }}>{wins[it.id] ?? 0}</b></span>
             </div>
           );

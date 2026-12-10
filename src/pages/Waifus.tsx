@@ -100,7 +100,7 @@ export default function Waifus() {
                 <span style={{ fontSize: 17, fontWeight: 800 }}>{first.item.name}</span>
                 <span className="small muted">{first.item.sub}</span>
               </div>
-              {!!first.item.badges?.length && <div className="row" style={{ gap: 4 }}>{first.item.badges.map((b) => <span key={b} className="tag beauty">{b}</span>)}</div>}
+              {!!first.item.badges?.length && <div className="tags">{first.item.badges.map((b) => <span key={b} className="tag beauty">{b}</span>)}</div>}
               {top.map((c) => {
                 const v = ch.scores[c.id] as number;
                 return (
@@ -134,7 +134,7 @@ export default function Waifus() {
               </div>
               <span style={{ fontSize: 14, fontWeight: 800, color: 'var(--pink)' }}>{fmt(r.score)}</span>
             </div>
-            {!!r.item.badges?.length && <div className="row" style={{ gap: 4, flexWrap: 'wrap', padding: '0 2px' }}>{r.item.badges.map((b) => <span key={b} className="tag beauty">{b}</span>)}</div>}
+            {!!r.item.badges?.length && <div className="tags" style={{ padding: '0 2px' }}>{r.item.badges.map((b) => <span key={b} className="tag beauty">{b}</span>)}</div>}
           </Link>
         ))}
         {minors.length > 0 && <h2 style={{ fontSize: 14, gridColumn: '1 / -1', margin: '8px 2px 0' }} className="muted">Menores · aparte, fuera del ranking ({minors.length})</h2>}

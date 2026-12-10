@@ -1,9 +1,9 @@
-import { Fragment, useEffect, useMemo, useRef, useState } from 'react';
+import { createContext, Fragment, useContext, useEffect, useMemo, useRef, useState } from 'react';
 import { exportNode } from '../lib/exportImage';
 import { Link } from 'react-router-dom';
 import { TIERS, tierInk, tierOf, type TierStep } from '../lib/defaults';
 import { baselineFor, dayKey, movementOf, onlyIds, type Movement } from '../lib/history';
-import { fmt, type ScoreOptions } from '../lib/scoring';
+import { fmt, fmtNote, type ScoreOptions } from '../lib/scoring';
 import { rankCollection, useStore, type Collection, type CollectionItem } from '../lib/store';
 import { obraItems } from '../lib/franchise';
 import type { EntryKind } from '../lib/types';
@@ -26,14 +26,6 @@ interface View {
 const SHORT: Record<string, string> = { 'Genshin Impact': 'Genshin', 'Honkai: Star Rail': 'Star Rail', 'Wuthering Waves': 'WuWa' };
 
 const baseView = (): View => ({ preset: 'general', since: 7, over: true, under: true, disabled: [], weights: {} });
-
-function focusWeights(criteria: Criterion[], id: string): Record<string, number> {
-  const others = criteria.filter((c) => c.id !== id);
-  const sum = others.reduce((s, c) => s + c.weight, 0) || 1;
-  const w: Record<string, number> = { [id]: 60 };
-  for (const c of others) w[c.id] = Math.round((c.weight / sum) * 40);
-  return w;
-}
 
 function useView(key: string): [View, (v: View) => void] {
   const storageKey = 'vista:' + key;
@@ -64,11 +56,14 @@ export function RankingView({ col: baseCol, mode, onMode, obra }: { col: Collect
     } catch { show('No se pudo crear la imagen'); } finally { setSaving(false); }
   };
 
+  // Elegir un criterio (Diseño, Cariño…) ordena solo por ese criterio y muestra su nota.
+  const onlyCrit = baseCol.criteria.find((c) => c.id === view.preset);
   const opts = useMemo<ScoreOptions>(() => ({
     over: view.over, under: view.under, plusMult: state.settings.plusMult,
     disabled: new Set(view.disabled.filter((id) => baseCol.criteria.some((c) => c.id === id))),
-    weights: view.weights,
-  }), [view, state.settings.plusMult, baseCol.criteria]);
+    weights: onlyCrit ? {} : view.weights,
+    only: onlyCrit?.id,
+  }), [view, state.settings.plusMult, baseCol.criteria, onlyCrit]);
   const groups = useMemo(() => [...new Set(baseCol.items.map((i) => i.group).filter(Boolean) as string[])], [baseCol.items]);
   const group = view.group && groups.includes(view.group) ? view.group : '';
   const col = useMemo<Collection>(() => {
@@ -76,19 +71,22 @@ export function RankingView({ col: baseCol, mode, onMode, obra }: { col: Collect
     if (group) return { ...baseCol, name: `${baseCol.name} · ${group}`, items: baseCol.items.filter((i) => i.group === group) };
     return baseCol;
   }, [obra, baseCol, viewKey, state, opts, group]);
-  const { ranked, unrated, special, minors } = useMemo(() => rankCollection(state, col, opts), [state, col, opts]);
+  const res = useMemo(() => rankCollection(state, col, opts), [state, col, opts]);
+  const { unrated, special, minors } = res;
+  // Por criterio hay muchas notas iguales: no se marcan como empates.
+  const ranked = useMemo(() => (onlyCrit ? res.ranked.map((r) => ({ ...r, tied: false })) : res.ranked), [res, onlyCrit]);
   const moves = useMemo(() => {
     const m = new Map<string, Movement>();
-    if (!view.since) return m;
+    if (!view.since || onlyCrit) return m; // las flechas comparan el ranking general
     let base = baselineFor(state.history?.[col.key] ?? [], dayKey(new Date()), view.since);
     // Con filtro, los puestos se cuentan dentro del grupo: la foto base también.
     if (group) base = onlyIds(base, new Set(col.items.map((i) => i.id)));
     for (const r of ranked) { const mv = movementOf(base, r.item.id, r.pos); if (mv) m.set(r.item.id, mv); }
     return m;
-  }, [state.history, col.key, col.items, view.since, ranked, group]);
+  }, [state.history, col.key, col.items, view.since, ranked, group, onlyCrit]);
 
   const presets: [string, string][] = [['general', 'General'], ...col.criteria.map((c) => [c.id, c.name] as [string, string])];
-  const pickPreset = (id: string) => setView({ ...view, preset: id, weights: id === 'general' ? {} : focusWeights(col.criteria, id) });
+  const pickPreset = (id: string) => setView({ ...view, preset: id, weights: {} });
   const off: string[] = [];
   if (!view.over) off.push('Sin sobrepuntuación');
   if (!view.under) off.push('Sin notas negativas');
@@ -115,23 +113,26 @@ export function RankingView({ col: baseCol, mode, onMode, obra }: { col: Collect
       {ranked.length === 0 && unrated.length === 0 && !special.length && !minors.length && <Empty title="Todavía no hay nada aquí">Agrega y califica elementos para ver tu ranking.</Empty>}
       {ranked.length === 0 && unrated.length > 0 && !special.length && !minors.length && <Empty title="Aún no hay calificaciones">Califica al menos un criterio para que entre al ranking.</Empty>}
 
-      <div className="row" style={{ gap: 6, flexWrap: 'wrap' }}>
+      {!onlyCrit && <div className="row" style={{ gap: 6, flexWrap: 'wrap' }}>
         <span className="small muted" style={{ fontWeight: 600 }}>Cambios:</span>
         {([[1, 'ayer'], [7, '7 días'], [30, '30 días'], [0, 'ocultar']] as [number, string][]).map(([d, l]) => (
           <button key={d} className={'chip' + (view.since === d ? ' on' : '')} style={{ height: 30, padding: '0 10px', fontSize: 12 }} onClick={() => setView({ ...view, since: d })}>{l}</button>
         ))}
-      </div>
+      </div>}
 
       <div ref={boardRef} className="col" style={{ gap: 10, background: 'var(--bg)', borderRadius: 16 }}>
         {saving && <div className="row between" style={{ padding: '8px 4px 0' }}><b style={{ fontSize: 18 }}>{col.name}{view.preset !== 'general' ? ` · ${presets.find(([id]) => id === view.preset)?.[1] ?? 'Personalizado'}` : ''}</b><span className="small muted">Mi Anime</span></div>}
-        {mode === 'lista' ? <RankList ranked={ranked} moves={moves} special={special} minors={minors} /> : <TierBoard ranked={ranked} moves={moves} special={special} minors={minors} />}
+        <NoteMode.Provider value={!!onlyCrit}>
+          {onlyCrit && <span className="small muted" style={{ padding: '0 4px' }}>Ordenado solo por <b style={{ color: 'var(--ink)' }}>{onlyCrit.name}</b>: el número es su nota en ese criterio.</span>}
+          {mode === 'lista' ? <RankList ranked={ranked} moves={moves} special={special} minors={minors} /> : <TierBoard ranked={ranked} moves={moves} special={special} minors={minors} />}
+        </NoteMode.Provider>
       </div>
       {toast}
 
       {unrated.length > 0 && (
         <div className="col">
           <div className="row between">
-            <h2 style={{ fontSize: 14 }} className="muted">Sin calificar ({unrated.length})</h2>
+            <h2 style={{ fontSize: 14 }} className="muted">{onlyCrit ? `Sin nota en ${onlyCrit.name}` : 'Sin calificar'} ({unrated.length})</h2>
             {!obra && <Link to={`/calificar?col=${encodeURIComponent(baseCol.key)}`} className="link" style={{ fontSize: 13 }}>Calificar en serie</Link>}
           </div>
           <div className="row" style={{ flexWrap: 'wrap', gap: 6 }}>
@@ -147,6 +148,10 @@ export function RankingView({ col: baseCol, mode, onMode, obra }: { col: Collect
 
 type Special = { item: CollectionItem; score: number | null }[];
 
+/** true cuando el ranking es por un solo criterio: se muestra la nota (15) en vez del puntaje (150.0). */
+const NoteMode = createContext(false);
+const useShow = () => (useContext(NoteMode) ? fmtNote : fmt);
+
 /** Color de la tier especial ♥. */
 const HEART = '#F9A8D4';
 
@@ -154,14 +159,15 @@ const HEART = '#F9A8D4';
 const MINOR = '#7DD3FC';
 
 function MinorRow({ minors }: { minors: Special }) {
+  const show = useShow();
   return (
     <div className="tier" aria-label="Menores">
       <div className="letter" style={{ background: MINOR, color: '#18181B', fontSize: 13, textAlign: 'center', lineHeight: 1.1 }}>Me&shy;nores</div>
       <div className="items" style={{ padding: 2 }}>
         {minors.map(({ item, score }) => (
-          <Link to={item.href} key={item.id} className="tile" title={`${item.name}${score === null ? '' : ' · ' + fmt(score)} · fuera del ranking`} style={{ background: 'var(--soft)' }}>
+          <Link to={item.href} key={item.id} className="tile" title={`${item.name}${score === null ? '' : ' · ' + show(score)} · fuera del ranking`} style={{ background: 'var(--soft)' }}>
             <Cover src={item.image} name={item.name} w={50} h={70} radius={10} fontSize={12} />
-            {score !== null && <span className="s" style={{ position: 'absolute' }}>{fmt(score)}</span>}
+            {score !== null && <span className="s" style={{ position: 'absolute' }}>{show(score)}</span>}
           </Link>
         ))}
       </div>
@@ -170,6 +176,7 @@ function MinorRow({ minors }: { minors: Special }) {
 }
 
 function RankList({ ranked, moves, special = [], minors = [] }: { ranked: { item: CollectionItem; score: number; pos: number; tied: boolean; quick: boolean }[]; moves?: Map<string, Movement>; special?: Special; minors?: Special }) {
+  const show = useShow();
   if (!ranked.length && !special.length && !minors.length) return null;
   // Las menores van justo encima de las notas negativas, igual que en la vista de tiers.
   const renderRow = ({ item, score, pos, tied, quick }: (typeof ranked)[number]) => (
@@ -184,7 +191,7 @@ function RankList({ ranked, moves, special = [], minors = [] }: { ranked: { item
             <span className="small muted ellipsis">{[item.sub, ...(item.badges ?? []), quick ? 'nota rápida' : item.provisional ? 'provisional' : '', tied ? 'empate' : ''].filter(Boolean).join(' · ')}</span>
           </div>
           <TierPill score={score} pos={pos} />
-          <span style={{ width: 44, textAlign: 'right', fontSize: 15, fontWeight: 800 }}>{fmt(score)}</span>
+          <span style={{ width: 44, textAlign: 'right', fontSize: 15, fontWeight: 800 }}>{show(score)}</span>
         </Link>
       );
   return (
@@ -197,7 +204,7 @@ function RankList({ ranked, moves, special = [], minors = [] }: { ranked: { item
             <span className="ellipsis" style={{ fontSize: 14, fontWeight: 700 }}>{item.name}</span>
             <span className="small muted ellipsis">{[item.sub, 'tier especial'].filter(Boolean).join(' · ')}</span>
           </div>
-          <span style={{ width: 44, textAlign: 'right', fontSize: 15, fontWeight: 800 }}>{score === null ? '' : fmt(score)}</span>
+          <span style={{ width: 44, textAlign: 'right', fontSize: 15, fontWeight: 800 }}>{score === null ? '' : show(score)}</span>
         </Link>
       ))}
       {ranked.filter((r) => r.score >= 0).map(renderRow)}
@@ -209,7 +216,7 @@ function RankList({ ranked, moves, special = [], minors = [] }: { ranked: { item
             <span className="ellipsis" style={{ fontSize: 14, fontWeight: 700 }}>{item.name}</span>
             <span className="small muted ellipsis">{[item.sub, 'fuera del ranking'].filter(Boolean).join(' · ')}</span>
           </div>
-          <span style={{ width: 44, textAlign: 'right', fontSize: 15, fontWeight: 800 }}>{score === null ? '' : fmt(score)}</span>
+          <span style={{ width: 44, textAlign: 'right', fontSize: 15, fontWeight: 800 }}>{score === null ? '' : show(score)}</span>
         </Link>
       ))}
       {ranked.filter((r) => r.score < 0).map(renderRow)}
@@ -218,6 +225,7 @@ function RankList({ ranked, moves, special = [], minors = [] }: { ranked: { item
 }
 
 export function TierBoard({ ranked, moves, special = [], minors = [] }: { ranked: { item: CollectionItem; score: number; pos: number; tied: boolean; quick: boolean }[]; moves?: Map<string, Movement>; special?: Special; minors?: Special }) {
+  const show = useShow();
   const groups = new Map<TierStep, typeof ranked>();
   for (const r of ranked) {
     const t = tierOf(r.score, r.pos);
@@ -236,9 +244,9 @@ export function TierBoard({ ranked, moves, special = [], minors = [] }: { ranked
           <div className="letter premium" style={{ background: HEART, color: '#18181B', fontSize: 28 }}>♥</div>
           <div className="items" style={{ padding: 2 }}>
             {special.map(({ item, score }) => (
-              <Link to={item.href} key={item.id} className="tile big" title={`${item.name}${score === null ? '' : ' · ' + fmt(score)}`} style={{ background: 'var(--soft)' }}>
+              <Link to={item.href} key={item.id} className="tile big" title={`${item.name}${score === null ? '' : ' · ' + show(score)}`} style={{ background: 'var(--soft)' }}>
                 <Cover src={item.image} name={item.name} w={76} h={106} radius={12} fontSize={15} />
-                {score !== null && <span className={'s' + (score >= 100 ? ' ex' : '')} style={{ position: 'absolute' }}>{fmt(score)}</span>}
+                {score !== null && <span className={'s' + (score >= 100 ? ' ex' : '')} style={{ position: 'absolute' }}>{show(score)}</span>}
               </Link>
             ))}
           </div>
@@ -257,13 +265,13 @@ export function TierBoard({ ranked, moves, special = [], minors = [] }: { ranked
                   <div className="sym" style={{ background: r.color + '33' }}>{t.sym === '•' ? '•' : t.sym}</div>
                   <div className="items">
                     {items.map(({ item, score, tied, quick, pos }) => (
-                      <Link to={item.href} key={item.id} className={'tile' + (big ? ' big' : '')} title={`#${pos} ${item.name} · ${fmt(score)}${quick ? ' (nota rápida)' : ''}`} style={{ background: 'var(--soft)' }}>
+                      <Link to={item.href} key={item.id} className={'tile' + (big ? ' big' : '')} title={`#${pos} ${item.name} · ${show(score)}${quick ? ' (nota rápida)' : ''}`} style={{ background: 'var(--soft)' }}>
                         <Cover src={item.image} src2={item.image2} pair={item.pair} name={item.name} w={big ? 76 : 50} h={big ? 106 : 70} radius={big ? 12 : 10} fontSize={big ? 15 : 12} />
                         {big && <span className="rank">{pos}</span>}
                         {!!item.badges?.length && <span className="badge" title={item.badges.join(' · ')}>{item.badges[0] === 'Belleza+' ? 'B+' : item.badges[0][0] + '+'}</span>}
                         <MoveBadge m={moves?.get(item.id)} tile />
                         {tied && <span className="tie" style={item.badges?.length ? { right: 26 } : undefined} aria-label="empate">=</span>}
-                        <span className={'s' + (score >= 100 ? ' ex' : '') + (quick ? ' quick' : '')} style={{ position: 'absolute' }}>{quick ? '~' : ''}{fmt(score)}</span>
+                        <span className={'s' + (score >= 100 ? ' ex' : '') + (quick ? ' quick' : '')} style={{ position: 'absolute' }}>{quick ? '~' : ''}{show(score)}</span>
                       </Link>
                     ))}
                   </div>

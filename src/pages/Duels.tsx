@@ -90,7 +90,7 @@ function DuelRound({ group, colKey, onExit, onOrder }: { group: QuickGroup; colK
             <Cover src={x.image} name={x.name} w="100%" h={230} radius={16} fontSize={26} />
             <span style={{ fontSize: 14, fontWeight: 800, marginTop: 6 }}>{x.name}</span>
             <span className="small muted ellipsis" style={{ maxWidth: '100%' }}>{x.sub}</span>
-            {!!x.badges?.length && <span className="tag beauty">{x.badges.join(' · ')}</span>}
+            {!!x.badges?.length && <div className="tags" style={{ justifyContent: 'center' }}>{x.badges.map((b) => <span key={b} className="tag beauty">{b}</span>)}</div>}
           </button>
         ))}
         <span style={{ position: 'absolute', left: '50%', top: 106, transform: 'translateX(-50%)', width: 44, height: 44, borderRadius: 99, background: 'var(--hero)', color: '#fff', fontSize: 13, fontWeight: 800, display: 'flex', alignItems: 'center', justifyContent: 'center', boxShadow: 'var(--shUp)' }}>VS</span>

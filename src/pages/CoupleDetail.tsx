@@ -39,7 +39,7 @@ export default function CoupleDetail() {
         <span style={{ position: 'absolute', left: '50%', top: 66, transform: 'translateX(-50%)', width: 40, height: 40, borderRadius: 99, background: 'var(--hero)', color: '#fff', fontSize: 18, fontWeight: 800, display: 'flex', alignItems: 'center', justifyContent: 'center', boxShadow: 'var(--shUp)' }}>×</span>
       </div>
       <input className="field" aria-label="Obra" placeholder="De qué obra son" value={c.origin} onChange={(e) => set({ origin: e.target.value })} />
-      {plusLabels(crit, c.plus).length > 0 && <div className="row" style={{ gap: 6 }}>{plusLabels(crit, c.plus).map((t) => <span key={t} className="tag beauty">{t}</span>)}</div>}
+      {plusLabels(crit, c.plus).length > 0 && <div className="tags">{plusLabels(crit, c.plus).map((t) => <span key={t} className="tag beauty">{t}</span>)}</div>}
       <ScoreHero criteria={crit} item={c} plusMult={state.settings.plusMult} rank={rank} />
       <Link to={`/comparar?col=pareja&ids=${c.id}&pick=1`} className="btn small"><Icon name="rank" size={16} />Comparar con…</Link>
       <RankHistory colKey="pareja" id={c.id} />

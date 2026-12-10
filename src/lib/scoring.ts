@@ -10,6 +10,8 @@ export interface ScoreOptions {
   /** Pesos alternativos para esta vista (id → peso). */
   weights?: Record<string, number>;
   plusMult: number;
+  /** Ranking por un solo criterio: el puntaje es esa nota ×10 (sin nota rápida ni fija). */
+  only?: string;
 }
 
 export interface ScoreResult {
@@ -23,6 +25,13 @@ export interface ScoreResult {
 }
 
 export function computeScore(item: Rateable, criteria: Criterion[], opts: ScoreOptions): ScoreResult {
+  if (opts.only) {
+    const v = item.fixedScore === undefined ? item.scores[opts.only] : undefined;
+    if (v === undefined || v === 'na') return { score: null, missing: 1, effective: {}, quick: false };
+    let val = opts.over ? v : Math.min(v, 10);
+    if (opts.under === false) val = Math.max(val, 0);
+    return { score: val * 10, missing: 0, effective: { [opts.only]: 1 }, quick: false };
+  }
   if (item.fixedScore !== undefined) return { score: item.fixedScore, missing: 0, effective: {}, quick: !!item.fixedQuick };
   let num = 0, den = 0, missing = 0, rated = 0;
   const used: Record<string, number> = {};
@@ -48,6 +57,9 @@ export function computeScore(item: Rateable, criteria: Criterion[], opts: ScoreO
   }
   return { score: den ? (num / den) * 10 : null, missing, effective, quick: false };
 }
+
+/** Nota de un criterio a partir del puntaje ×10: 15, 9.5… */
+export const fmtNote = (score: number | null | undefined) => (score === null || score === undefined ? '—' : String(Math.round(score) / 10));
 
 export const fmt = (n: number | null | undefined) => (n === null || n === undefined ? '—' : n.toFixed(1));
 
